@@ -15,6 +15,19 @@ func parseBDCDate(s string) (time.Time, error) {
 	return time.Parse(time.RFC3339, s)
 }
 
+func riskWeight(level RiskLevel) int {
+	switch level {
+	case RiskLevelCritical:
+		return 4
+	case RiskLevelHigh:
+		return 3
+	case RiskLevelMedium:
+		return 2
+	default:
+		return 1
+	}
+}
+
 func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) (PJAnalysisResult, error) {
 	var signals []PJSignal
 	now := time.Now()
@@ -124,12 +137,8 @@ func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) (PJAnaly
 	// Aggregate
 	risk := RiskLevelLow
 	for _, s := range signals {
-		if s.Level == RiskLevelCritical {
-			risk = RiskLevelCritical
-		} else if s.Level == RiskLevelHigh && risk != RiskLevelCritical {
-			risk = RiskLevelHigh
-		} else if s.Level == RiskLevelMedium && risk != RiskLevelCritical && risk != RiskLevelHigh {
-			risk = RiskLevelMedium
+		if riskWeight(s.Level) > riskWeight(risk) {
+			risk = s.Level
 		}
 	}
 
