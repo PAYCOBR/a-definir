@@ -1,4 +1,4 @@
-.PHONY: swagger test build
+.PHONY: swagger test build run
 
 swagger:
 	swag init -g cmd/server/main.go -o ./docs
@@ -8,3 +8,6 @@ test:
 
 build:
 	go build -o bin/server cmd/server/main.go
+
+run:
+	go run cmd/server/main.go

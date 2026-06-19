@@ -8,14 +8,15 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	_ "time/tzdata" // for scratch docker image
 
+	_ "data-api/docs" // Swagger generated docs
 	"data-api/internal/client"
 	"data-api/internal/config"
 	"data-api/internal/handler"
 	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
 
-	_ "data-api/docs" // Swagger generated docs
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
@@ -97,7 +98,7 @@ func main() {
 	}
 
 	go func() {
-		slog.Info("Starting data-api service", "port", port, "log_level", cfg.LogLevel, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
+		slog.Info("Starting data-api service", "port", port, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("Server error", "error", err)
 			os.Exit(1)

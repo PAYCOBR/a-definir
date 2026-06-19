@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
@@ -35,6 +37,8 @@ type Config struct {
 }
 
 func Load() (*Config, error) {
+	_ = godotenv.Load() // silently load .env if it exists
+
 	c := &Config{
 		ExternalCallTimeout:    getEnvDuration("EXTERNAL_CALL_TIMEOUT", 10*time.Second),
 		DocQualitySuccessCode:  getEnvInt("BDC_DOC_QUALITY_SUCCESS_CODE", 61),
