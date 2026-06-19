@@ -98,7 +98,7 @@ func main() {
 	}
 
 	go func() {
-		slog.Info("Starting data-api service", "port", port, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
+		slog.Info("Starting data-api service", "port", port, "log_config_level", cfg.LogLevel, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("Server error", "error", err)
 			os.Exit(1)

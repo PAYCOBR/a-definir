@@ -25,7 +25,7 @@ func NewVerifyPFHandler(u *usecase.VerifyPFUsecase, timeout time.Duration) *Veri
 // ServeHTTP handles the PF verification request.
 // @Summary Verify Pessoa Física (PF)
 // @Description Receives a document number and images (front, back, selfie) and orchestrates the BigDataCorp synchronous validation pipeline (Image Quality, Documentoscopy, Face Match, and KYC).
-// @Tags verify
+// @Tags Pessoa Física
 // @Accept multipart/form-data
 // @Produce json
 // @Param document formData string true "CPF number (digits only or formatted)"
@@ -93,6 +93,7 @@ func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.usecase.Execute(ctx, req)
 	if err != nil {
+		telemetry.RecordError(ctx, err)
 		logger.Error("Verification pipeline failed with system error", "error", err.Error())
 		writeError(w, http.StatusInternalServerError, "DA-0003", "System Error: "+err.Error())
 		return

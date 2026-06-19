@@ -60,7 +60,7 @@ func Load() (*Config, error) {
 		BDCPluginURL:           getEnv("BDC_PLUGIN_URL", "https://plugin.bigdatacorp.com.br"),
 	}
 	// Parse observability & shutdown
-	c.LogLevel = os.Getenv("LOG_LEVEL")
+	c.LogLevel = strings.TrimSpace(os.Getenv("LOG_LEVEL"))
 	if c.LogLevel == "" {
 		c.LogLevel = "info"
 	}
