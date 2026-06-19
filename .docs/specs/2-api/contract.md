@@ -122,7 +122,7 @@ differs: PJ uses `analysis` (signals) instead of PF's `analysis_result`
 ```json
 {
   "status": "success | error",
-  "message": "[DA-xxxx] Analysis complete | [DA-0003] Internal error",
+  "message": "[DA-0000] Analyzed | [DA-0003] Internal error",
   "data": {
     "analysis": {
       "risk_level": "CRITICAL | HIGH | MEDIUM | LOW",

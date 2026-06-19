@@ -6,6 +6,7 @@ Distinct from BDC codes, which are mapped to buckets in the bigdatacorp/*.md
 reference tables.
 
 ## Outcome codes
+- `DA-0000` Analyzed (Used when the pipeline completes but does not make an approval/refusal decision, e.g., PJ flow)
 - `DA-0001` Approved
 - `DA-0002` Rejected
 - `DA-0003` Internal System Error

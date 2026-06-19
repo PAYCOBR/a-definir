@@ -61,5 +61,45 @@ The response is only sent when the pipeline is complete (or short-circuited
 by a failure). The caller does not need to poll or listen for callbacks.
 
 ### Future flows
-- `POST /verify/pj` — Company (CNPJ) verification. Pipeline and result shape
-  differ from PF (graded score, no document/biometric stage). Not yet designed.
+- Webhooks / assíncrono — Se integrações futuras ultrapassarem o limite de timeout síncrono.
+
+## PJ Verification — POST /verify/pj
+
+Assim como no fluxo PF, o chamador envia a requisição e aguarda a resposta síncrona. 
+Diferentemente do PF, a análise PJ baseia-se exclusivamente em dados (sem imagens) e emite SINAIS de risco em vez de decisões binárias (Approved/Rejected) (ADR 0026).
+
+### What the caller sends
+A single `application/json` POST with:
+- `document` — o CNPJ (com ou sem pontuação).
+
+### What happens inside (invisible to the caller)
+The service runs the PJ pipeline:
+1. Local pre-flight — validação e normalização do CNPJ para 14 dígitos (ADR 0015).
+2. Chamadas paralelas à BigDataCorp usando Go `errgroup` (se implementado assim) para os datasets:
+   - `basic_data,relationships`
+   - `kyc`
+   - `owners_kyc`
+   - `economic_group_kyc`
+3. Signal Aggregation — consolida todos os sinais de risco (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) originados das regras de negócio aplicadas sobre os dados retornados.
+
+### What the caller receives
+O mesmo Envelope padrão (ADR 0016), mas com o `data` refletindo a estrutura PJ:
+
+```
+HTTP 200 → Analysis complete (verdict in message DA-0000, risk level in data.analysis)
+HTTP 401 → Missing/invalid Bearer token
+HTTP 422 → Validation error (bad CNPJ)
+HTTP 5xx → Systemic error
+```
+
+```json
+{
+  "status": "success | error",
+  "message": "[DA-0000] Analyzed",
+  "data": {
+    "analysis": { "risk_level": "HIGH", "signals": [...] },
+    "record": { "legal_name": "...", "active_members": [...] },
+    "audit": { "basic_data_id": "", "kyc_id": "", ... }
+  }
+}
+```

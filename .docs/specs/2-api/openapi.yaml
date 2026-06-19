@@ -188,7 +188,7 @@ components:
           enum: [success, error]
         message:
           type: string
-          example: "[DA-0001] Analysis complete"
+          example: "[DA-0000] Analyzed"
         data:
           type: object
           properties:
