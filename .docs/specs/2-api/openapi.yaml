@@ -167,6 +167,8 @@ components:
           description: Invalid CNPJ or malformed request body
         '500':
           description: Systemic error (DA-0003)
+        '502':
+          description: Bad Gateway — provider integration error (e.g. DA-0035 missing mandatory data)
 
   # ── PJ schemas ─────────────────────────────────────────────────────────────
 components:

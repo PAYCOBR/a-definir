@@ -40,6 +40,7 @@ the foundation for all subsequent stages.
 
 | Rule | Signal | Code |
 |---|---|---|
+| `BasicData == nil` OR `TaxIdStatus == ""` | ERROR (502) | DA-0035 |
 | `TaxIdStatus != "ATIVA"` | CRITICAL | DA-0018 |
 | `FoundedDate` within last 30 days (`Age < 1 month`) | HIGH | DA-0023 |
 | `FoundedDate` 31–180 days ago (`1 month < Age < 6 months`) | MEDIUM | DA-0024 |
