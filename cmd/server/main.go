@@ -77,9 +77,9 @@ func main() {
 	// 7. Setup Router
 	mux := http.NewServeMux()
 
-	// Apply Middlewares: Telemetry -> Omniauth -> Handler
-	mux.Handle("/verify/pf", telemetryMw.Wrap(omniauth.Wrap(pfHandler)))
-	mux.Handle("/verify/pj", telemetryMw.Wrap(omniauth.Wrap(pjHandler)))
+	// Apply Middlewares: Omniauth wraps only the protected endpoints
+	mux.Handle("/verify/pf", omniauth.Wrap(pfHandler))
+	mux.Handle("/verify/pj", omniauth.Wrap(pjHandler))
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -91,6 +91,9 @@ func main() {
 		httpSwagger.URL("/swagger/doc.json"),
 	))
 
+	// Global Middleware wrap
+	globalHandler := telemetryMw.Wrap(mux)
+
 	// 8. Graceful Shutdown Setup
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -99,9 +102,8 @@ func main() {
 
 	srv := &http.Server{
 		Addr:    ":" + port,
-		Handler: mux,
+		Handler: globalHandler,
 	}
-
 	go func() {
 		slog.Info("Starting data-api service", "port", port, "log_config_level", cfg.LogLevel, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
