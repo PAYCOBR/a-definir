@@ -87,22 +87,41 @@ For the day-to-day mechanics — how to request a new feature, tweak a
 parameter, or handle a change that contradicts a past decision — see
 **[`.docs/SDD-GUIDE.md`](.docs/SDD-GUIDE.md)**.
 
-## Instalation on local development
+## Local Development Setup
 
-## MemPalace
+1. **Environment Variables**:
+   Copy the example environment file and fill in the required credentials.
+   ```bash
+   cp .env.example .env
+   ```
 
-!. Installation
+2. **Install Dependencies**:
+   ```bash
+   go mod download
+   ```
 
-2. Local memory activation
+3. **Run the Server**:
+   ```bash
+   go run cmd/server/main.go
+   ```
+   The service will start on `http://localhost:8080`.
+
+## MemPalace Configuration
+
+1. **Installation**
+   Ensure you have the MemPalace CLI installed and configured.
+
+2. **Local memory activation**
+   Run the following commands to index the project's knowledge:
 
 ```bash
 $ mempalace mine .docs/specs  --wing payco-data-api
 
 $ mempalace mine .docs/memory --wing payco-data-api
 
-$ mempalace sync                                # remove drawers orfans (dry-run first)
+$ mempalace sync                                # dry-run: check orphan drawers
 
-$ mempalace sync --apply --wing payco-data-api # remove drawers
+$ mempalace sync --apply --wing payco-data-api  # apply removal of orphan drawers
 
-$ mempalace status                             # check what was filled
+$ mempalace status                              # check what was indexed
 ```
