@@ -22,6 +22,24 @@ func NewVerifyPFHandler(u *usecase.VerifyPFUsecase, timeout time.Duration) *Veri
 	return &VerifyPFHandler{usecase: u, timeout: timeout}
 }
 
+// ServeHTTP handles the PF verification request.
+// @Summary Verify Pessoa Física (PF)
+// @Description Receives a document number and images (front, back, selfie) and orchestrates the BigDataCorp synchronous validation pipeline (Image Quality, Documentoscopy, Face Match, and KYC).
+// @Tags verify
+// @Accept multipart/form-data
+// @Produce json
+// @Param document formData string true "CPF number (digits only or formatted)"
+// @Param front_file formData file false "Front document image file"
+// @Param back_file formData file false "Back document image file"
+// @Param selfie_file formData file false "Selfie image file"
+// @Param front_url formData string false "URL to Front document image (alternative to file)"
+// @Param back_url formData string false "URL to Back document image (alternative to file)"
+// @Param selfie_url formData string false "URL to Selfie image (alternative to file)"
+// @Security BearerAuth
+// @Success 200 {object} domain.Envelope "Validation evaluated. Overall status could be OK, REPROVED, etc."
+// @Failure 422 {object} domain.Envelope "Unprocessable Entity (missing fields or bad parameters)"
+// @Failure 500 {object} domain.Envelope "System Error during pipeline"
+// @Router /verify/pf [post]
 func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)

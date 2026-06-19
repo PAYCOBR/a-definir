@@ -14,8 +14,19 @@ import (
 	"data-api/internal/handler"
 	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
+
+	_ "data-api/docs" // Swagger generated docs
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
+// @title PayCo Data API
+// @version 1.0
+// @description Core synchronous integration API for identity validation pipelines (Pessoa Física e Jurídica).
+// @contact.name PayCo API Team
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and the JWT token.
 func main() {
 	// 1. Load config
 	cfg, err := config.Load()
@@ -68,6 +79,11 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"up"}`))
 	})
+
+	// Swagger UI
+	mux.Handle("/swagger/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
 
 	// 8. Graceful Shutdown Setup
 	port := os.Getenv("PORT")

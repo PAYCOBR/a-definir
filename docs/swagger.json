@@ -1,0 +1,229 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "Core synchronous integration API for identity validation pipelines (Pessoa Física e Jurídica).",
+        "title": "PayCo Data API",
+        "contact": {
+            "name": "PayCo API Team"
+        },
+        "version": "1.0"
+    },
+    "paths": {
+        "/verify/pf": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Receives a document number and images (front, back, selfie) and orchestrates the BigDataCorp synchronous validation pipeline (Image Quality, Documentoscopy, Face Match, and KYC).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "verify"
+                ],
+                "summary": "Verify Pessoa Física (PF)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "CPF number (digits only or formatted)",
+                        "name": "document",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Front document image file",
+                        "name": "front_file",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Back document image file",
+                        "name": "back_file",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Selfie image file",
+                        "name": "selfie_file",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "URL to Front document image (alternative to file)",
+                        "name": "front_url",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "URL to Back document image (alternative to file)",
+                        "name": "back_url",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "URL to Selfie image (alternative to file)",
+                        "name": "selfie_url",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Validation evaluated. Overall status could be OK, REPROVED, etc.",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity (missing fields or bad parameters)",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "System Error during pipeline",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "domain.AnalysisResult": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.AuditTrail": {
+            "type": "object",
+            "properties": {
+                "biometry_id": {
+                    "type": "string"
+                },
+                "document_image_id": {
+                    "type": "string"
+                },
+                "documentscopy_id": {
+                    "type": "string"
+                },
+                "face_image_id": {
+                    "type": "string"
+                },
+                "kyc_evidence_id": {
+                    "type": "string"
+                },
+                "kyc_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Envelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/domain.EnvelopeData"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/domain.EnvelopeStatus"
+                }
+            }
+        },
+        "domain.EnvelopeData": {
+            "type": "object",
+            "properties": {
+                "audit": {
+                    "$ref": "#/definitions/domain.AuditTrail"
+                },
+                "record": {
+                    "$ref": "#/definitions/domain.Record"
+                }
+            }
+        },
+        "domain.EnvelopeStatus": {
+            "type": "string",
+            "enum": [
+                "success",
+                "error"
+            ],
+            "x-enum-varnames": [
+                "EnvelopeStatusSuccess",
+                "EnvelopeStatusError"
+            ]
+        },
+        "domain.Record": {
+            "type": "object",
+            "properties": {
+                "age": {
+                    "type": "integer"
+                },
+                "analysis_result": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.AnalysisResult"
+                    }
+                },
+                "birth_date": {
+                    "description": "yyyy-mm-dd",
+                    "type": "string"
+                },
+                "company_name": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "legal_name": {
+                    "type": "string"
+                },
+                "mothers_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sponsorships": {
+                    "$ref": "#/definitions/domain.Sponsorships"
+                }
+            }
+        },
+        "domain.Sponsorships": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "tax_id": {
+                    "description": "CPF or CNPJ",
+                    "type": "string"
+                },
+                "tax_id_number": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer\" followed by a space and the JWT token.",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

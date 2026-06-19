@@ -1,0 +1,154 @@
+definitions:
+  domain.AnalysisResult:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+    type: object
+  domain.AuditTrail:
+    properties:
+      biometry_id:
+        type: string
+      document_image_id:
+        type: string
+      documentscopy_id:
+        type: string
+      face_image_id:
+        type: string
+      kyc_evidence_id:
+        type: string
+      kyc_id:
+        type: string
+    type: object
+  domain.Envelope:
+    properties:
+      data:
+        $ref: '#/definitions/domain.EnvelopeData'
+      message:
+        type: string
+      status:
+        $ref: '#/definitions/domain.EnvelopeStatus'
+    type: object
+  domain.EnvelopeData:
+    properties:
+      audit:
+        $ref: '#/definitions/domain.AuditTrail'
+      record:
+        $ref: '#/definitions/domain.Record'
+    type: object
+  domain.EnvelopeStatus:
+    enum:
+    - success
+    - error
+    type: string
+    x-enum-varnames:
+    - EnvelopeStatusSuccess
+    - EnvelopeStatusError
+  domain.Record:
+    properties:
+      age:
+        type: integer
+      analysis_result:
+        items:
+          $ref: '#/definitions/domain.AnalysisResult'
+        type: array
+      birth_date:
+        description: yyyy-mm-dd
+        type: string
+      company_name:
+        type: string
+      gender:
+        type: string
+      legal_name:
+        type: string
+      mothers_name:
+        type: string
+      name:
+        type: string
+      sponsorships:
+        $ref: '#/definitions/domain.Sponsorships'
+    type: object
+  domain.Sponsorships:
+    properties:
+      name:
+        type: string
+      tax_id:
+        description: CPF or CNPJ
+        type: string
+      tax_id_number:
+        type: string
+    type: object
+info:
+  contact:
+    name: PayCo API Team
+  description: Core synchronous integration API for identity validation pipelines
+    (Pessoa Física e Jurídica).
+  title: PayCo Data API
+  version: "1.0"
+paths:
+  /verify/pf:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Receives a document number and images (front, back, selfie) and
+        orchestrates the BigDataCorp synchronous validation pipeline (Image Quality,
+        Documentoscopy, Face Match, and KYC).
+      parameters:
+      - description: CPF number (digits only or formatted)
+        in: formData
+        name: document
+        required: true
+        type: string
+      - description: Front document image file
+        in: formData
+        name: front_file
+        type: file
+      - description: Back document image file
+        in: formData
+        name: back_file
+        type: file
+      - description: Selfie image file
+        in: formData
+        name: selfie_file
+        type: file
+      - description: URL to Front document image (alternative to file)
+        in: formData
+        name: front_url
+        type: string
+      - description: URL to Back document image (alternative to file)
+        in: formData
+        name: back_url
+        type: string
+      - description: URL to Selfie image (alternative to file)
+        in: formData
+        name: selfie_url
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Validation evaluated. Overall status could be OK, REPROVED,
+            etc.
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "422":
+          description: Unprocessable Entity (missing fields or bad parameters)
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "500":
+          description: System Error during pipeline
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Verify Pessoa Física (PF)
+      tags:
+      - verify
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
