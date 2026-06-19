@@ -37,6 +37,13 @@ func NewVerifyPFUsecase(bdcClient BDCClient, s3Client S3Client) *VerifyPFUsecase
 func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRequest) (*domain.VerificationResult, error) {
 	result := &domain.VerificationResult{
 		Overall: domain.StatusOK,
+		Compliance: domain.ComplianceResult{
+			Status: domain.StatusOK,
+		},
+		Identity: domain.IdentityResult{
+			DocumentStatus:  domain.StatusOK,
+			BiometricStatus: domain.StatusOK,
+		},
 	}
 
 	// 1. Local pre-flight: Resolve Images
