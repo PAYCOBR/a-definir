@@ -55,7 +55,7 @@ func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) (PJAnaly
 	for _, act := range bdc.BasicData.Activities {
 		norm := strings.ReplaceAll(strings.ReplaceAll(act.Code, "-", ""), "/", "")
 		if desc, ok := cnaeRepo.GetRiskCNAE(norm); ok {
-			signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0028", Description: "Company has CNAE classified as high-risk: " + desc})
+			signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0028", Description: "Company has CNAE classified as high-risk: [" + norm + "] " + desc})
 			break
 		}
 	}
