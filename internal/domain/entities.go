@@ -1,0 +1,96 @@
+package domain
+
+type ImageKind string
+
+const (
+	KindFile  ImageKind = "FILE"
+	KindS3URL ImageKind = "S3_URL"
+)
+
+type ImageSource struct {
+	Kind  ImageKind
+	Bytes []byte
+	S3URL string
+}
+
+type DocumentImages struct {
+	Front ImageSource
+	Back  ImageSource
+}
+
+type VerificationRequest struct {
+	Document       string
+	DocumentImages DocumentImages
+	Selfie         ImageSource
+}
+
+type StageStatus string
+
+const (
+	StatusOK              StageStatus = "OK"
+	StatusFailed          StageStatus = "FAILED"
+	StatusRefused         StageStatus = "REFUSED"
+	StatusSkipped         StageStatus = "SKIPPED"
+	StatusError           StageStatus = "ERROR"
+	StatusValidationError StageStatus = "VALIDATION_ERROR"
+)
+
+type ComplianceResult struct {
+	PoliticallyExposed bool
+	Status             StageStatus
+}
+
+type ExtractedRecord struct {
+	Name        string
+	BirthDate   string
+	Age         int
+	MothersName string
+}
+
+type IdentityResult struct {
+	DocumentValid    bool
+	BiometricMatch   bool
+	DocumentStatus   StageStatus
+	BiometricStatus  StageStatus
+	Extracted        ExtractedRecord
+	ForensicMessages []string
+}
+
+type ImageQualityResult struct {
+	OverSizedImage bool
+	DownSizedImage bool
+	PoorImage      bool
+	ContainsFace   bool
+	ResultCode     int
+	Status         StageStatus
+	Feedback       []string // for poorImage validation_Feedback
+}
+
+type BiometricResult struct {
+	Similarity    float64
+	Match         bool
+	Status        StageStatus
+	ResultMessage string
+}
+
+type VerificationResult struct {
+	FrontImageQuality ImageQualityResult
+	BackImageQuality  ImageQualityResult
+	SelfieQuality     ImageQualityResult
+	Compliance        ComplianceResult
+	Identity          IdentityResult
+	Audit             AuditTrail
+	Overall           StageStatus
+}
+
+// Infrastructure integration types
+type DocoscopyResult struct {
+	TicketID            string
+	Extracted           ExtractedRecord
+	ForensicValidations map[string]any
+}
+
+type KYCResult struct {
+	QueryID string
+	IsPep   bool
+}

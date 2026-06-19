@@ -1,0 +1,1 @@
+# Componentes, estados de erro/sucesso da tela

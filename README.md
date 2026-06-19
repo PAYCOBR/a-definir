@@ -1,0 +1,108 @@
+# data-api
+
+Synchronous Go service: receives a request, fetches data from an external REST
+API (BigDataCorp), analyzes the information, and returns the result in the same
+request. Stdlib-first, no unnecessary frameworks.
+
+> **New to this project?** Read **[`.docs/SDD-GUIDE.md`](.docs/SDD-GUIDE.md)**
+> first — it explains how Spec-Driven Development actually works here: the
+> roles, the fact-vs-decision split, and how to handle a new feature, a
+> parameter tweak, or a request that contradicts a past decision.
+
+## Project structure
+
+```
+data-api/
+├── cmd/server/main.go        # entry point
+├── internal/
+│   ├── handler/              # HTTP layer (synchronous)
+│   ├── usecase/              # analysis orchestration
+│   ├── client/              # external API client (BigDataCorp)
+│   ├── domain/              # entities and business rules
+│   └── config/              # SERVICE env vars
+├── go.mod / go.sum
+├── Makefile / Dockerfile
+├── .agents/                  # agent orchestration (Antigravity runtime scope)
+└── .docs/                    # project knowledge (NOT loaded as runtime rules)
+```
+
+## Two scopes, on purpose
+
+This project deliberately separates two kinds of knowledge into two trees. The
+distinction is intentional and differs from some community templates (e.g.
+ag-kit) that place everything under `.agents/`. Read this before moving files.
+
+### `.agents/` — agent behavior (the HOW), Antigravity runtime scope
+What Antigravity loads and executes at runtime:
+- `agents.md` — personas (@pm, @engineer, @qa, @devops), efficiency directive,
+  circuit breaker, concurrency rule.
+- `skills/<name>/SKILL.md` — procedures loaded on demand by their `description`
+  trigger (writing-specs, generating-go-code, auditing-go-code).
+- `workflows/startcycle.md` — the `/startcycle` slash command (SDD pipeline).
+
+Antigravity only treats `.agents/` as instruction source. Folder name `.agents`
+(plural) is the current default.
+
+### `.docs/` — project knowledge (the WHAT and the WHY), NOT runtime rules
+What the project knows about itself. Antigravity does NOT auto-load this as
+rules; agents read it on demand (via MemPalace search or explicit file reads
+that a skill instructs).
+- `specs/` — what the system IS (current state): 1-domain → 2-api → 3-ui →
+  4-infrastructure, in dependency order.
+- `memory/` — how the system got here (history):
+  - `MEMORY-PROTOCOL.md` — how agents consult and feed memory.
+  - `decisions/` — ADRs (architectural decisions, the "why").
+  - `learnings/` — reusable patterns discovered.
+  - `incidents/` — post-mortems and known issues.
+
+### Why memory lives in `.docs/memory/` and NOT in `.agents/memory/`
+Some Antigravity kits (e.g. ag-kit) keep their operational memory under
+`.agents/memory/`. We intentionally do NOT, for two reasons:
+
+1. **No conflict with kit/tool updates.** A kit's update command synchronizes
+   and overwrites `.agents/`. Project knowledge must never be at risk of being
+   overwritten by an external template update. `.docs/` is our territory.
+2. **Durable, tool-independent project history.** Memory here is versioned in
+   Git as the source of truth, independent of any specific kit or of the local
+   MemPalace `palace.db` (which is just a disposable search index).
+
+This causes no runtime conflict: Antigravity does not read `.docs/` as rules.
+Skills point the agents to `.docs/` when knowledge is needed.
+
+## Memory and MemPalace
+
+- Source of truth for history = text files under `.docs/memory/` (in Git).
+- MemPalace indexes them for on-demand retrieval (wing: `payco-data-api`).
+- The local `palace.db` is a disposable search index; it need not be committed.
+- See `.docs/memory/MEMORY-PROTOCOL.md` for the full protocol and mining cadence.
+
+## Development cycle
+
+Run `/startcycle` in Antigravity to drive the full SDD pipeline: @pm specifies
+(human approval gate) → @engineer implements → @qa audits → @devops runs and
+validates → memory consolidation. Skills can also be invoked standalone for
+surgical tasks. See `.agents/workflows/startcycle.md`.
+
+For the day-to-day mechanics — how to request a new feature, tweak a
+parameter, or handle a change that contradicts a past decision — see
+**[`.docs/SDD-GUIDE.md`](.docs/SDD-GUIDE.md)**.
+
+## Instalation on local development
+
+## MemPalace
+
+!. Installation
+
+2. Local memory activation
+
+```bash
+$ mempalace mine .docs/specs  --wing payco-data-api
+
+$ mempalace mine .docs/memory --wing payco-data-api
+
+$ mempalace sync                                # remove drawers orfans (dry-run first)
+
+$ mempalace sync --apply --wing payco-data-api # remove drawers
+
+$ mempalace status                             # check what was filled
+```

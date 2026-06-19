@@ -1,0 +1,157 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"data-api/internal/domain"
+	"data-api/internal/usecase"
+)
+
+type VerifyPFHandler struct {
+	usecase *usecase.VerifyPFUsecase
+	timeout time.Duration
+}
+
+func NewVerifyPFHandler(u *usecase.VerifyPFUsecase, timeout time.Duration) *VerifyPFHandler {
+	return &VerifyPFHandler{usecase: u, timeout: timeout}
+}
+
+func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := r.ParseMultipartForm(10 << 20); err != nil { // 10 MB max memory
+		writeError(w, http.StatusUnprocessableEntity, "DA-0003", "System Error or Request too large")
+		return
+	}
+
+	doc := r.FormValue("document")
+	if doc == "" {
+		writeError(w, http.StatusUnprocessableEntity, "DA-0002", "Missing document")
+		return
+	}
+	// clean doc
+	doc = strings.ReplaceAll(doc, ".", "")
+	doc = strings.ReplaceAll(doc, "-", "")
+
+	frontImg, err := parseImageSource(r, "front_file", "front_url")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "DA-0013", err.Error())
+		return
+	}
+	backImg, err := parseImageSource(r, "back_file", "back_url")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "DA-0014", err.Error())
+		return
+	}
+	selfieImg, err := parseImageSource(r, "selfie_file", "selfie_url")
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "DA-0007", err.Error())
+		return
+	}
+
+	req := domain.VerificationRequest{
+		Document: doc,
+		DocumentImages: domain.DocumentImages{
+			Front: *frontImg,
+			Back:  *backImg,
+		},
+		Selfie: *selfieImg,
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
+	defer cancel()
+
+	res, err := h.usecase.Execute(ctx, req)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "DA-0003", "System Error: "+err.Error())
+		return
+	}
+
+	env := mapToEnvelope(res)
+
+	// Determine HTTP status based on Envelope status (or specifics)
+	// ADR 0016: 200 for Approved/Rejected, 422 for input error, 500 for system error.
+	statusCode := http.StatusOK
+	if env.Status == domain.EnvelopeStatusError {
+		statusCode = http.StatusInternalServerError
+	}
+	// Note: You can add 422 logic if env.Message mapped to a validation code
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+	json.NewEncoder(w).Encode(env)
+}
+
+func parseImageSource(r *http.Request, fileKey, urlKey string) (*domain.ImageSource, error) {
+	urlVal := r.FormValue(urlKey)
+	if urlVal != "" {
+		return &domain.ImageSource{
+			Kind:  domain.KindS3URL,
+			S3URL: urlVal,
+		}, nil
+	}
+
+	file, _, err := r.FormFile(fileKey)
+	if err != nil {
+		if err == http.ErrMissingFile {
+			return nil, io.ErrUnexpectedEOF // just a marker error
+		}
+		return nil, err
+	}
+	defer file.Close()
+
+	bytes, err := io.ReadAll(file)
+	if err != nil {
+		return nil, err
+	}
+
+	return &domain.ImageSource{
+		Kind:  domain.KindFile,
+		Bytes: bytes,
+	}, nil
+}
+
+func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
+	env := domain.Envelope{
+		Status:  domain.EnvelopeStatusSuccess,
+		Message: "[DA-0001] Approved",
+		Data: domain.EnvelopeData{
+			Audit: &res.Audit,
+		},
+	}
+
+	if res.Overall == domain.StatusError {
+		env.Status = domain.EnvelopeStatusError
+		env.Message = "[DA-0003] System Error"
+		return env
+	}
+
+	if res.Overall != domain.StatusOK {
+		env.Message = "[DA-0002] Rejected" // Fallback rejection message
+		// Detailed codes could be mapped from individual failures.
+		// Ex: If res.Compliance.Status == FAILED -> DA-0017
+		if res.Compliance.Status == domain.StatusFailed {
+			env.Message = "[DA-0017] Political exposure detected"
+		} else if res.Identity.DocumentStatus == domain.StatusValidationError {
+			env.Message = "[DA-0012] Document image validation did not pass"
+		}
+	}
+
+	// Always map the extracted data even if rejected (so long as it was extracted)
+	env.Data.Record = &domain.Record{
+		Name:        res.Identity.Extracted.Name,
+		BirthDate:   res.Identity.Extracted.BirthDate,
+		MothersName: res.Identity.Extracted.MothersName,
+		Age:         res.Identity.Extracted.Age,
+	}
+
+	return env
+}

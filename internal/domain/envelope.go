@@ -1,0 +1,51 @@
+package domain
+
+type EnvelopeStatus string
+
+const (
+	EnvelopeStatusSuccess EnvelopeStatus = "success"
+	EnvelopeStatusError   EnvelopeStatus = "error"
+)
+
+type Envelope struct {
+	Status  EnvelopeStatus `json:"status"`
+	Message string         `json:"message"`
+	Data    EnvelopeData   `json:"data"`
+}
+
+type EnvelopeData struct {
+	Record *Record     `json:"record,omitempty"`
+	Audit  *AuditTrail `json:"audit,omitempty"`
+}
+
+type Record struct {
+	Name           string           `json:"name,omitempty"`
+	BirthDate      string           `json:"birth_date,omitempty"` // yyyy-mm-dd
+	Gender         string           `json:"gender,omitempty"`
+	MothersName    string           `json:"mothers_name,omitempty"`
+	Age            int              `json:"age,omitempty"`
+	CompanyName    string           `json:"company_name,omitempty"`
+	LegalName      string           `json:"legal_name,omitempty"`
+	Sponsorships   *Sponsorships    `json:"sponsorships,omitempty"`
+	AnalysisResult []AnalysisResult `json:"analysis_result"`
+}
+
+type Sponsorships struct {
+	Name        string `json:"name,omitempty"`
+	TaxID       string `json:"tax_id,omitempty"` // CPF or CNPJ
+	TaxIDNumber string `json:"tax_id_number,omitempty"`
+}
+
+type AnalysisResult struct {
+	Code        string `json:"code,omitempty"`
+	Description string `json:"description"`
+}
+
+type AuditTrail struct {
+	BiometryID      string `json:"biometry_id"`
+	KycID           string `json:"kyc_id"`
+	KycEvidenceID   string `json:"kyc_evidence_id"`
+	DocumentscopyID string `json:"documentscopy_id"`
+	FaceImageID     string `json:"face_image_id"`
+	DocumentImageID string `json:"document_image_id"`
+}

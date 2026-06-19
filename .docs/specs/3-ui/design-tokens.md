@@ -1,0 +1,1 @@
+# Cores, fontes, padrões visuais (Tailwind/Material)

@@ -1,0 +1,285 @@
+package client
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"data-api/internal/config"
+	"data-api/internal/domain"
+)
+
+type BDCClient struct {
+	cfg        *config.Config
+	httpClient *http.Client
+}
+
+func NewBDCClient(cfg *config.Config) *BDCClient {
+	return &BDCClient{
+		cfg: cfg,
+		httpClient: &http.Client{
+			// Timeout is inherited from context per request, but we set a safety net
+			Timeout: cfg.ExternalCallTimeout,
+		},
+	}
+}
+
+func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any) ([]byte, error) {
+	var bodyReader io.Reader
+	if body != nil {
+		jsonBody, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		bodyReader = bytes.NewReader(jsonBody)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	if c.cfg.BDCAccessToken != "" {
+		req.Header.Set("AccessToken", c.cfg.BDCAccessToken)
+	}
+	if c.cfg.BDCTokenID != "" {
+		req.Header.Set("TokenId", c.cfg.BDCTokenID)
+	}
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		return nil, fmt.Errorf("BDC HTTP error: %d", resp.StatusCode)
+	}
+
+	return io.ReadAll(resp.Body)
+}
+
+// ImageQuality
+type bdcImageQualityResponse struct {
+	TicketID           string   `json:"ticketId"`
+	ResultCode         int      `json:"resultCode"`
+	ResultMessage      string   `json:"resultMessage"`
+	OverSizedImage     bool     `json:"overSizedImage"`
+	DownSizedImage     bool     `json:"downSizedImage"`
+	PoorImage          bool     `json:"poorImage"`
+	ContainsFace       bool     `json:"containsFace"`
+	ValidationFeedback []string `json:"validation_Feedback"`
+}
+
+func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string) (*domain.ImageQualityResult, string, error) {
+	url := c.cfg.BDCPluginURL + "/qualidadedeimagem/documento"
+	expectedCode := c.cfg.DocQualitySuccessCode
+	if isFace {
+		url = c.cfg.BDCPluginURL + "/qualidadedeimagem/face"
+		expectedCode = c.cfg.FaceQualitySuccessCode
+	}
+
+	payload := map[string]string{"image": base64}
+	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
+	if err != nil {
+		return nil, "", err
+	}
+
+	var raw bdcImageQualityResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
+		return nil, "", err
+	}
+
+	status := domain.StatusOK
+	if raw.ResultCode != expectedCode {
+		status = domain.StatusValidationError // or ERROR depending on rules, but caller maps DA-codes
+	}
+
+	return &domain.ImageQualityResult{
+		OverSizedImage: raw.OverSizedImage,
+		DownSizedImage: raw.DownSizedImage,
+		PoorImage:      raw.PoorImage,
+		ContainsFace:   raw.ContainsFace,
+		ResultCode:     raw.ResultCode,
+		Status:         status,
+		Feedback:       raw.ValidationFeedback,
+	}, raw.TicketID, nil
+}
+
+type BDCOfficialInfo struct {
+	OfficialName       string `json:"OFFICIALNAME"`
+	OfficialBirthDate  string `json:"OFFICIALBIRTHDATE"`
+	OfficialMotherName string `json:"OFFICIALMOTHERNAME"`
+	OfficialAge        string `json:"OFFICIALAGE"`
+}
+
+type BDCDocInfo struct {
+	DocType              string `json:"DOCTYPE"`
+	Name                 string `json:"NAME"`
+	CPF                  string `json:"CPF"`
+	BirthDate            string `json:"BIRTHDATE"`
+	MotherName           string `json:"MOTHERNAME"`
+	IdentificationNumber string `json:"IDENTIFICATIONNUMBER"`
+}
+
+type bdcDocoscopyResponse struct {
+	TicketID            string          `json:"TicketId"`
+	ResultCode          int             `json:"ResultCode"`
+	ResultMessage       string          `json:"ResultMessage"`
+	OfficialInfo        BDCOfficialInfo `json:"OfficialInfo"`
+	ForensicValidations map[string]any  `json:"ForensicValidations"` // Keys are validation codes (e.g. "-924")
+	DocInfo             BDCDocInfo      `json:"DocInfo"`
+}
+
+type bdcDocoscopyRequest struct {
+	Front               string `json:"front"`
+	Back                string `json:"back"`
+	ForensicValidations bool   `json:"ForensicValidations"`
+}
+
+func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
+	url := c.cfg.BDCAppURL + "/verifyid"
+	payload := bdcDocoscopyRequest{
+		Front:               frontBase64,
+		Back:                backBase64,
+		ForensicValidations: true,
+	}
+
+	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
+	if err != nil {
+		return nil, err
+	}
+
+	var raw bdcDocoscopyResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
+		return nil, err
+	}
+
+	extracted := domain.ExtractedRecord{
+		Name:        raw.OfficialInfo.OfficialName,
+		BirthDate:   raw.OfficialInfo.OfficialBirthDate,
+		MothersName: raw.OfficialInfo.OfficialMotherName,
+	}
+	if raw.OfficialInfo.OfficialAge != "" {
+		if age, err := strconv.Atoi(raw.OfficialInfo.OfficialAge); err == nil {
+			extracted.Age = age
+		}
+	}
+
+	return &domain.DocoscopyResult{
+		TicketID:            raw.TicketID,
+		Extracted:           extracted,
+		ForensicValidations: raw.ForensicValidations,
+	}, nil
+}
+
+// FaceMatch
+type bdcFaceMatchResponse struct {
+	TicketID      string `json:"TicketId"`
+	ResultCode    int    `json:"ResultCode"`
+	ResultMessage string `json:"ResultMessage"`
+	EstimatedInfo struct {
+		Similarity float64 `json:"Similarity"`
+	} `json:"EstimatedInfo"`
+}
+
+type bdcFaceMatchRequest struct {
+	Base  string `json:"base"`
+	Match string `json:"match"`
+}
+
+func (c *BDCClient) FaceMatch(ctx context.Context, baseBase64, matchBase64 string) (*domain.BiometricResult, string, error) {
+	url := c.cfg.BDCAppURL + "/facematch"
+	payload := bdcFaceMatchRequest{
+		Base:  baseBase64,
+		Match: matchBase64,
+	}
+
+	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
+	if err != nil {
+		return nil, "", err
+	}
+
+	var raw bdcFaceMatchResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
+		return nil, "", err
+	}
+
+	isMatchCode := false
+	for _, cde := range c.cfg.FaceMatchSuccessCodes {
+		if raw.ResultCode == cde {
+			isMatchCode = true
+			break
+		}
+	}
+
+	isMatch := isMatchCode && raw.EstimatedInfo.Similarity >= c.cfg.BiometricCutoff
+	status := domain.StatusOK
+	if !isMatch {
+		status = domain.StatusRefused
+	}
+
+	return &domain.BiometricResult{
+		Similarity:    raw.EstimatedInfo.Similarity,
+		Match:         isMatch,
+		Status:        status,
+		ResultMessage: raw.ResultMessage,
+	}, raw.TicketID, nil
+}
+
+// KYC (Pessoas)
+type bdcKycResponse struct {
+	QueryId string `json:"QueryId"` // KYC uses QueryId, but is it QueryId or queryId? 'rules.md' says QueryId
+	Status  map[string][]struct {
+		Code    int    `json:"Code"`
+		Message string `json:"Message"`
+	} `json:"Status"`
+	Evidences map[string][]struct {
+		Id string `json:"Id"`
+	} `json:"Evidences"`
+	Result []map[string]any `json:"Result"`
+}
+
+type bdcKycRequest struct {
+	Datasets string `json:"Datasets"`
+	Q        string `json:"q"`
+}
+
+func (c *BDCClient) KYC(ctx context.Context, document string, datasets []string) (*domain.KYCResult, error) {
+	url := c.cfg.BDCPlataformaURL + "/pessoas"
+	payload := bdcKycRequest{
+		Datasets: strings.Join(datasets, ","),
+		Q:        "doc{" + document + "}",
+	}
+
+	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
+	if err != nil {
+		return nil, err
+	}
+
+	var raw bdcKycResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
+		return nil, err
+	}
+
+	isPep := false
+	for _, kycData := range raw.Result {
+		if val, ok := kycData["IsPep"].(bool); ok && val {
+			isPep = true
+		}
+		if val, ok := kycData["WasFormerlyElected"].(bool); ok && val {
+			isPep = true
+		}
+	}
+
+	return &domain.KYCResult{
+		QueryID: raw.QueryId,
+		IsPep:   isPep,
+	}, nil
+}

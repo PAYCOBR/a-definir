@@ -1,0 +1,40 @@
+# === Código compilado e binários ===
+app_build/bin/
+*.exe
+*.test
+*.out
+*.o
+*.a
+
+# === Dependências (já versionadas, não são conhecimento) ===
+vendor/
+node_modules/
+
+# === O código gerado em si — o IDE lê do disco ===
+app_build/**/*.go
+app_build/go.sum
+
+# === Artefatos de build e cache ===
+dist/
+build/
+.cache/
+tmp/
+coverage.out
+*.prof
+
+# === Segredos — NUNCA minere isto ===
+.env
+.env.*
+*.pem
+*.key
+secrets/
+**/credentials*
+
+# === Ruído de versionamento e IDE ===
+.git/
+.idea/
+.vscode/
+*.log
+
+# === O próprio palace (evita auto-referência) ===
+.mempalace/

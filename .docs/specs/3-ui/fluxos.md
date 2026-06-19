@@ -1,0 +1,1 @@
+# Navegação (ex: "Da lista vai para detalhes")

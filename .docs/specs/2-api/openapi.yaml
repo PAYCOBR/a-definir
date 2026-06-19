@@ -1,0 +1,269 @@
+openapi: 3.0.3
+info:
+  title: data-api
+  description: >
+    Synchronous KYC/identity verification service. Consumes BigDataCorp
+    (data, BigID apps, image-quality plugins). PF flow implemented; PJ future.
+    See .docs/specs for the full domain and infrastructure specs.
+  version: 0.1.0
+
+servers:
+  - url: /  # internal service
+
+paths:
+  /verify/pf:
+    post:
+      tags: [Verification]
+      summary: Individual (CPF) verification
+      description: >
+        Runs the PF pipeline (local pre-flight -> BDC image quality ->
+        documentoscopy -> biometrics 1:1 -> KYC). Returns the standard envelope.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document:
+                  type: string
+                  description: CPF. Punctuated or digits-only; normalized and
+                    check-digit-validated locally before any paid call.
+                  example: "123.456.789-00"
+                front_file:
+                  type: string
+                  format: binary
+                  description: Document front image (file). Use this OR front_url.
+                front_url:
+                  type: string
+                  description: Internal S3 URL for the front. Use this OR front_file.
+                back_file:
+                  type: string
+                  format: binary
+                back_url:
+                  type: string
+                selfie_file:
+                  type: string
+                  format: binary
+                selfie_url:
+                  type: string
+      responses:
+        "200":
+          description: Service completed (Approved or Rejected — see envelope).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "422":
+          description: Validation error (bad CPF, missing/duplicate image field, public URL).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "401":
+          description: Missing/invalid Bearer token (omniauth validation toggle ON).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "500":
+          description: Systemic error (DA-0003).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+
+  /health:
+    get:
+      tags: [Operational]
+      summary: Liveness/readiness
+      responses:
+        "200": { description: Service up }
+
+components:
+  schemas:
+    Envelope:
+      type: object
+      description: >
+        Standard envelope, ALWAYS returned (ADR 0016). status="error" only for a
+        systemic error; Approved/Rejected are status="success" with the verdict
+        in message/analysis_result.
+      properties:
+        status: { type: string, enum: [success, error] }
+        message:
+          type: string
+          description: DA-xxxx coded message (see 1-domain/message-codes.md).
+          example: "[DA-0001] Approved"
+        data:
+          type: object
+          properties:
+            record: { $ref: "#/components/schemas/Record" }
+            audit: { $ref: "#/components/schemas/AuditTrail" }
+    Record:
+      type: object
+      description: Unified PF+PJ. PF fills PF fields; PJ fields empty in PF flow.
+      properties:
+        name: { type: string }
+        birth_date: { type: string, example: "1988-07-26" }
+        gender: { type: string }
+        mothers_name: { type: string }
+        age: { type: integer }
+        company_name: { type: string }
+        legal_name: { type: string }
+        sponsorships:
+          type: object
+          properties:
+            name: { type: string }
+            tax_id: { type: string, enum: ["CPF", "CNPJ"] }
+            tax_id_number: { type: string }
+        analysis_result:
+          type: array
+          items:
+            type: object
+            description: >
+              A DA code + description. Entries without a code (e.g. poorImage
+              validation_Feedback) omit the code field.
+            properties:
+              code: { type: string, example: "DA-0002" }
+              description: { type: string }
+    AuditTrail:
+      type: object
+      description: BigDataCorp transaction ids (ADR 0007). Empty if stage SKIPPED.
+      properties:
+        biometry_id: { type: string }
+        kyc_id: { type: string }
+        kyc_evidence_id: { type: string }
+        documentscopy_id: { type: string }
+        face_image_id: { type: string }
+        document_image_id: { type: string }
+
+  # ── PJ endpoint ────────────────────────────────────────────────────────────
+  /verify/pj:
+    post:
+      summary: Company (CNPJ) risk signal analysis
+      description: >
+        Runs the PJ verification pipeline against BigDataCorp and returns
+        risk signals. Does NOT approve or refuse — emits signals with levels
+        CRITICAL / HIGH / MEDIUM / LOW (ADR 0026). Always returns the complete
+        signal list regardless of severity.
+      tags: [PJ]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PJVerifyRequest'
+            example:
+              document: "33.923.798/0001-00"
+      responses:
+        '200':
+          description: Pipeline completed — risk level and signals in body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PJVerifyResponse'
+        '401':
+          description: Missing or invalid Bearer token (omniauth toggle ON)
+        '422':
+          description: Invalid CNPJ or malformed request body
+        '500':
+          description: Systemic error (DA-0003)
+
+  # ── PJ schemas ─────────────────────────────────────────────────────────────
+components:
+  schemas:
+    PJVerifyRequest:
+      type: object
+      required: [document]
+      properties:
+        document:
+          type: string
+          description: CNPJ — punctuated (XX.XXX.XXX/XXXX-XX) or 14 digits
+          example: "33.923.798/0001-00"
+
+    PJVerifyResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [success, error]
+        message:
+          type: string
+          example: "[DA-0001] Analysis complete"
+        data:
+          type: object
+          properties:
+            analysis:
+              $ref: '#/components/schemas/PJAnalysis'
+            record:
+              $ref: '#/components/schemas/PJRecord'
+            audit:
+              $ref: '#/components/schemas/PJAuditTrail'
+
+    PJAnalysis:
+      type: object
+      description: Risk signal analysis result (ADR 0026)
+      properties:
+        risk_level:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+          description: Highest signal level present
+        signals:
+          type: array
+          description: Complete list of all signals triggered. Empty if none.
+          items:
+            $ref: '#/components/schemas/PJSignal'
+
+    PJSignal:
+      type: object
+      required: [level, code, description]
+      properties:
+        level:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+        code:
+          type: string
+          example: "DA-0021"
+        description:
+          type: string
+          example: "Active owner CPF 050.xxx.xxx-90 is PEP"
+        subject:
+          type: object
+          description: Present only for signals that identify a responsible party
+          properties:
+            tax_id: { type: string, example: "050.xxx.xxx-90" }
+            name:   { type: string, example: "FULANO DE TAL" }
+
+    PJRecord:
+      type: object
+      description: Company data extracted from basic_data + relationships
+      properties:
+        legal_name:     { type: string }
+        company_name:   { type: string }
+        tax_id_status:  { type: string, example: "ATIVA" }
+        founded_date:   { type: string, format: date-time }
+        age:            { type: integer, description: "Company age in years" }
+        legal_nature:
+          type: object
+          properties:
+            code:        { type: string, example: "2054" }
+            description: { type: string, example: "SOCIEDADE ANONIMA FECHADA" }
+        active_members:
+          type: array
+          description: Active QSA members and legal representatives
+          items:
+            type: object
+            properties:
+              tax_id:            { type: string }
+              name:              { type: string }
+              role:              { type: string, example: "DIRETOR" }
+              relationship_type: { type: string, example: "QSA" }
+              since:             { type: string, format: date-time }
+
+    PJAuditTrail:
+      type: object
+      description: BigDataCorp QueryIds per dataset call (ADR 0007)
+      properties:
+        basic_data_id:          { type: string, description: "Stage 1 (basic_data + relationships)" }
+        kyc_id:                 { type: string, description: "Stage 2" }
+        owners_kyc_id:          { type: string, description: "Stage 3" }
+        economic_group_kyc_id:  { type: string, description: "Stage 4" }

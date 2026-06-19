@@ -1,0 +1,1 @@
+# Chaves estrangeiras, Índices, Migrations (PostgreSQL/MySQL)
