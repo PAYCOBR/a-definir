@@ -18,6 +18,7 @@
 ## Pre-commit hooks
 - Run `lint`.
 - Run `test`.
+- Run `make swagger`.
 A commit is blocked if either fails. Keep hooks fast enough to not discourage
 committing; heavier checks belong in CI.
 

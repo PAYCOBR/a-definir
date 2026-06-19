@@ -294,10 +294,10 @@ func (c *BDCClient) KYC(ctx context.Context, document string, datasets []string)
 
 // Empresas (PJ)
 type bdcEmpresasResponse struct {
-	QueryId              string                               `json:"QueryId"`
-	BasicData            *domain.EmpresasBasicData            `json:"BasicData"`
-	CurrentRelationships []domain.EmpresasRelationship        `json:"CurrentRelationships"`
-	KycData              *domain.EmpresasKycData              `json:"KycData"`
+	QueryId              string                        `json:"QueryId"`
+	BasicData            *domain.EmpresasBasicData     `json:"BasicData"`
+	CurrentRelationships []domain.EmpresasRelationship `json:"CurrentRelationships"`
+	KycData              *domain.EmpresasKycData       `json:"KycData"`
 	OwnersKyc            *struct {
 		ActiveOwners map[string]domain.EmpresasKycData `json:"ActiveOwners"`
 	} `json:"OwnersKyc"`

@@ -8,10 +8,10 @@ import (
 
 func TestGetIP(t *testing.T) {
 	tests := []struct {
-		name           string
-		headers        map[string]string
-		remoteAddr     string
-		expected       string
+		name       string
+		headers    map[string]string
+		remoteAddr string
+		expected   string
 	}{
 		{
 			name: "X-Forwarded-For single IP",
