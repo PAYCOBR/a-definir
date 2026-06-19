@@ -12,6 +12,9 @@ import (
 
 	"data-api/internal/config"
 	"data-api/internal/domain"
+	"data-api/internal/telemetry"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 type BDCClient struct {
@@ -23,8 +26,8 @@ func NewBDCClient(cfg *config.Config) *BDCClient {
 	return &BDCClient{
 		cfg: cfg,
 		httpClient: &http.Client{
-			// Timeout is inherited from context per request, but we set a safety net
-			Timeout: cfg.ExternalCallTimeout,
+			Timeout:   cfg.ExternalCallTimeout,
+			Transport: otelhttp.NewTransport(http.DefaultTransport),
 		},
 	}
 }
@@ -50,6 +53,11 @@ func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any)
 	}
 	if c.cfg.BDCTokenID != "" {
 		req.Header.Set("TokenId", c.cfg.BDCTokenID)
+	}
+
+	reqID := telemetry.RequestIDFromContext(ctx)
+	if reqID != "" {
+		req.Header.Set("X-Correlation-Id", reqID) // or X-Request-Id depending on provider
 	}
 
 	resp, err := c.httpClient.Do(req)

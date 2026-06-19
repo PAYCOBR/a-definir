@@ -3,11 +3,13 @@
 Technical foundation for data-api. Decisions here are recorded as ADRs where
 they carry a non-obvious "why".
 
-## Language & layout
-- Go 1.22+, stdlib-first (net/http, encoding/json, context).
+## Language, layout, & cross-cutting
+- Go 1.22+, stdlib-first (net/http, encoding/json, context, log/slog).
 - Standard Go Project Layout at the repo ROOT (cmd/, internal/). No app_build/.
-- External dependencies only when justified (e.g. golang.org/x/sync/errgroup
-  for fan-out with guaranteed join — see learning 0001).
+- External dependencies only when justified (e.g. golang.org/x/sync/errgroup).
+- **Graceful Shutdown**: The service traps SIGINT/SIGTERM and allows up to `SHUTDOWN_TIMEOUT` (default 15s) for in-flight requests to complete.
+- **Logging**: JSON structured logging via `log/slog`.
+- **Telemetry & Request ID**: Every request receives a UUID (X-Request-Id) injected into the context, logs, and propagated to external clients. OpenTelemetry (Otel) is used for distributed tracing if `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 
 ## Configuration (env vars only — no database)
 All configuration comes from environment variables. The service owns NO database

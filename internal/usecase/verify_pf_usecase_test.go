@@ -69,13 +69,13 @@ func (m *mockBDCClient) KYC(ctx context.Context, document string, datasets []str
 
 func TestVerifyPFUsecase_Execute(t *testing.T) {
 	tests := []struct {
-		name         string
-		req          domain.VerificationRequest
-		setupMocks   func(*mockBDCClient, *mockS3Client)
-		wantOverall  domain.StageStatus
-		wantErr      bool
-		wantName     string
-		wantPep      bool
+		name        string
+		req         domain.VerificationRequest
+		setupMocks  func(*mockBDCClient, *mockS3Client)
+		wantOverall domain.StageStatus
+		wantErr     bool
+		wantName    string
+		wantPep     bool
 	}{
 		{
 			name: "Happy Path - All Approved",

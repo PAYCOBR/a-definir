@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"data-api/internal/domain"
+	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
 )
 
@@ -69,11 +70,17 @@ func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)
 	defer cancel()
 
+	logger := telemetry.FromContext(ctx)
+	logger.Info("Starting verification pipeline", "document", doc)
+
 	res, err := h.usecase.Execute(ctx, req)
 	if err != nil {
+		logger.Error("Verification pipeline failed with system error", "error", err.Error())
 		writeError(w, http.StatusInternalServerError, "DA-0003", "System Error: "+err.Error())
 		return
 	}
+
+	logger.Info("Verification pipeline completed", "overall_status", res.Overall)
 
 	env := mapToEnvelope(res)
 

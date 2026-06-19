@@ -1,13 +1,18 @@
 package main
 
 import (
-	"log"
+	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"data-api/internal/client"
 	"data-api/internal/config"
 	"data-api/internal/handler"
+	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
 )
 
@@ -15,37 +20,86 @@ func main() {
 	// 1. Load config
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("Failed to load config: %v", err)
+		slog.Error("Failed to load config", "error", err)
+		os.Exit(1)
 	}
 
-	// 2. Initialize Clients
+	// 2. Setup Logging
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(cfg.LogLevel)); err != nil {
+		level = slog.LevelInfo
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+	slog.SetDefault(logger)
+
+	ctx := context.Background()
+
+	// 3. Setup OpenTelemetry
+	otelShutdown, err := telemetry.InitOtelProvider(ctx, cfg.OtelExporterOtlpEndpoint)
+	if err != nil {
+		slog.Error("Failed to initialize OpenTelemetry", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		if err := otelShutdown(context.Background()); err != nil {
+			slog.Error("Error shutting down Otel provider", "error", err)
+		}
+	}()
+
+	// 4. Initialize Clients
 	s3Client := client.NewS3Client(cfg)
 	bdcClient := client.NewBDCClient(cfg)
 
-	// 3. Initialize Usecases
+	// 5. Initialize Usecases
 	verifyPFUsecase := usecase.NewVerifyPFUsecase(bdcClient, s3Client)
 
-	// 4. Initialize Handlers and Middleware
+	// 6. Initialize Handlers and Middleware
 	pfHandler := handler.NewVerifyPFHandler(verifyPFUsecase, cfg.ExternalCallTimeout)
 	omniauth := handler.NewOmniauthMiddleware(cfg)
+	telemetryMw := handler.NewTelemetryMiddleware()
 
-	// 5. Setup Router
+	// 7. Setup Router
 	mux := http.NewServeMux()
 
-	// Endpoints
-	mux.Handle("/verify/pf", omniauth.Wrap(pfHandler))
+	// Apply Middlewares: Telemetry -> Omniauth -> Handler
+	mux.Handle("/verify/pf", telemetryMw.Wrap(omniauth.Wrap(pfHandler)))
+
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"up"}`))
 	})
 
-	// 6. Start Server
+	// 8. Graceful Shutdown Setup
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("Starting data-api service on port %s...", port)
-	if err := http.ListenAndServe(":"+port, mux); err != nil {
-		log.Fatalf("Server error: %v", err)
+
+	srv := &http.Server{
+		Addr:    ":" + port,
+		Handler: mux,
 	}
+
+	go func() {
+		slog.Info("Starting data-api service", "port", port, "log_level", cfg.LogLevel, "otel_enabled", cfg.OtelExporterOtlpEndpoint != "")
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("Server error", "error", err)
+			os.Exit(1)
+		}
+	}()
+
+	// Wait for interrupt signal to gracefully shutdown the server
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	slog.Info("Shutting down server gracefully...")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("Server forced to shutdown", "error", err)
+	}
+
+	slog.Info("Server exited properly")
 }

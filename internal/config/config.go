@@ -15,6 +15,12 @@ type Config struct {
 	FaceMatchSuccessCodes  []int
 	BiometricCutoff        float64
 	SanctionMatchRate      int
+	// Observability & Graceful Shutdown
+	LogLevel                 string
+	ShutdownTimeout          time.Duration
+	OtelExporterOtlpEndpoint string
+
+	// App logic
 	S3InternalBucket       string
 	S3InternalRegion       string
 	ImageDownloadSizeLimit int64 // in bytes
@@ -49,6 +55,23 @@ func Load() (*Config, error) {
 		BDCAppURL:              getEnv("BDC_APP_URL", "https://app.bigdatacorp.com.br"),
 		BDCPluginURL:           getEnv("BDC_PLUGIN_URL", "https://plugin.bigdatacorp.com.br"),
 	}
+	// Parse observability & shutdown
+	c.LogLevel = os.Getenv("LOG_LEVEL")
+	if c.LogLevel == "" {
+		c.LogLevel = "info"
+	}
+	c.OtelExporterOtlpEndpoint = os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+
+	if shutStr := os.Getenv("SHUTDOWN_TIMEOUT"); shutStr != "" {
+		if dur, err := time.ParseDuration(shutStr); err == nil {
+			c.ShutdownTimeout = dur
+		} else {
+			c.ShutdownTimeout = 15 * time.Second
+		}
+	} else {
+		c.ShutdownTimeout = 15 * time.Second
+	}
+
 	return c, nil
 }
 

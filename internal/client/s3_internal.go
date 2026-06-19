@@ -9,14 +9,24 @@ import (
 
 	"data-api/internal/config"
 	"data-api/internal/domain"
+	"data-api/internal/telemetry"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 type S3Client struct {
-	cfg *config.Config
+	cfg        *config.Config
+	httpClient *http.Client
 }
 
 func NewS3Client(cfg *config.Config) *S3Client {
-	return &S3Client{cfg: cfg}
+	return &S3Client{
+		cfg: cfg,
+		httpClient: &http.Client{
+			Timeout:   cfg.ImageDownloadTimeout,
+			Transport: otelhttp.NewTransport(http.DefaultTransport),
+		},
+	}
 }
 
 // FetchImage downloads the image from S3, applying size limits and validating the bucket
@@ -31,11 +41,12 @@ func (c *S3Client) FetchImage(ctx context.Context, u string) (*domain.ImageSourc
 		return nil, err
 	}
 
-	client := &http.Client{
-		Timeout: c.cfg.ImageDownloadTimeout,
+	reqID := telemetry.RequestIDFromContext(ctx)
+	if reqID != "" {
+		req.Header.Set("X-Request-Id", reqID)
 	}
 
-	resp, err := client.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
