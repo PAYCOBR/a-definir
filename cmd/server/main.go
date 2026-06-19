@@ -14,6 +14,7 @@ import (
 	"data-api/internal/client"
 	"data-api/internal/config"
 	"data-api/internal/handler"
+	"data-api/internal/infrastructure/repository"
 	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
 
@@ -64,9 +65,12 @@ func main() {
 
 	// 5. Initialize Usecases
 	verifyPFUsecase := usecase.NewVerifyPFUsecase(bdcClient, s3Client)
+	cnaeRepo := repository.NewCNAEMemoryRepository()
+	verifyPJUsecase := usecase.NewVerifyPJUsecase(bdcClient, cnaeRepo)
 
 	// 6. Initialize Handlers and Middleware
 	pfHandler := handler.NewVerifyPFHandler(verifyPFUsecase, cfg.ExternalCallTimeout)
+	pjHandler := handler.NewVerifyPJHandler(verifyPJUsecase, cfg.ExternalCallTimeout)
 	omniauth := handler.NewOmniauthMiddleware(cfg)
 	telemetryMw := handler.NewTelemetryMiddleware()
 
@@ -75,6 +79,7 @@ func main() {
 
 	// Apply Middlewares: Telemetry -> Omniauth -> Handler
 	mux.Handle("/verify/pf", telemetryMw.Wrap(omniauth.Wrap(pfHandler)))
+	mux.Handle("/verify/pj", telemetryMw.Wrap(omniauth.Wrap(pjHandler)))
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

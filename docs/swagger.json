@@ -24,7 +24,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "verify"
+                    "Pessoa Física"
                 ],
                 "summary": "Verify Pessoa Física (PF)",
                 "parameters": [
@@ -93,43 +93,60 @@
                     }
                 }
             }
+        },
+        "/verify/pj": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Runs the PJ verification pipeline against BigDataCorp and returns risk signals.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Pessoa Jurídica"
+                ],
+                "summary": "Verify Pessoa Jurídica (PJ)",
+                "parameters": [
+                    {
+                        "description": "CNPJ",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/domain.PJVerificationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pipeline completed (verdict in message DA-0000, risk level in data.analysis)",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity (invalid CNPJ or malformed request)",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "System Error during pipeline",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
-        "domain.AnalysisResult": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                }
-            }
-        },
-        "domain.AuditTrail": {
-            "type": "object",
-            "properties": {
-                "biometry_id": {
-                    "type": "string"
-                },
-                "document_image_id": {
-                    "type": "string"
-                },
-                "documentscopy_id": {
-                    "type": "string"
-                },
-                "face_image_id": {
-                    "type": "string"
-                },
-                "kyc_evidence_id": {
-                    "type": "string"
-                },
-                "kyc_id": {
-                    "type": "string"
-                }
-            }
-        },
         "domain.Envelope": {
             "type": "object",
             "properties": {
@@ -147,12 +164,9 @@
         "domain.EnvelopeData": {
             "type": "object",
             "properties": {
-                "audit": {
-                    "$ref": "#/definitions/domain.AuditTrail"
-                },
-                "record": {
-                    "$ref": "#/definitions/domain.Record"
-                }
+                "analysis": {},
+                "audit": {},
+                "record": {}
             }
         },
         "domain.EnvelopeStatus": {
@@ -166,53 +180,10 @@
                 "EnvelopeStatusError"
             ]
         },
-        "domain.Record": {
+        "domain.PJVerificationRequest": {
             "type": "object",
             "properties": {
-                "age": {
-                    "type": "integer"
-                },
-                "analysis_result": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.AnalysisResult"
-                    }
-                },
-                "birth_date": {
-                    "description": "yyyy-mm-dd",
-                    "type": "string"
-                },
-                "company_name": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string"
-                },
-                "legal_name": {
-                    "type": "string"
-                },
-                "mothers_name": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "sponsorships": {
-                    "$ref": "#/definitions/domain.Sponsorships"
-                }
-            }
-        },
-        "domain.Sponsorships": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "tax_id": {
-                    "description": "CPF or CNPJ",
-                    "type": "string"
-                },
-                "tax_id_number": {
+                "document": {
                     "type": "string"
                 }
             }

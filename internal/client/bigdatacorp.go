@@ -291,3 +291,64 @@ func (c *BDCClient) KYC(ctx context.Context, document string, datasets []string)
 		IsPep:   isPep,
 	}, nil
 }
+
+// Empresas (PJ)
+type bdcEmpresasResponse struct {
+	QueryId              string                               `json:"QueryId"`
+	BasicData            *domain.EmpresasBasicData            `json:"BasicData"`
+	CurrentRelationships []domain.EmpresasRelationship        `json:"CurrentRelationships"`
+	KycData              *domain.EmpresasKycData              `json:"KycData"`
+	OwnersKyc            *struct {
+		ActiveOwners map[string]domain.EmpresasKycData `json:"ActiveOwners"`
+	} `json:"OwnersKyc"`
+	EconomicGroupKyc *struct {
+		Companies []domain.EconomicGroupItem `json:"EconomicGroupCompaniesKycData"`
+		People    []domain.EconomicGroupItem `json:"EconomicGroupPeopleKycData"`
+	} `json:"EconomicGroupKyc"`
+	Status map[string][]struct {
+		Code    int    `json:"Code"`
+		Message string `json:"Message"`
+	} `json:"Status"`
+}
+
+type bdcEmpresasRequest struct {
+	Datasets string `json:"Datasets"`
+	Q        string `json:"q"`
+}
+
+func (c *BDCClient) Empresas(ctx context.Context, document string, datasets []string) (*domain.BDCEmpresasResult, error) {
+	url := c.cfg.BDCPlataformaURL + "/empresas"
+	payload := bdcEmpresasRequest{
+		Datasets: strings.Join(datasets, ","),
+		Q:        "doc{" + document + "}",
+	}
+
+	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
+	if err != nil {
+		return nil, err
+	}
+
+	var raw bdcEmpresasResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
+		return nil, err
+	}
+
+	for _, ds := range datasets {
+		if statusList, ok := raw.Status[ds]; ok {
+			for _, st := range statusList {
+				if st.Code != 0 {
+					return nil, fmt.Errorf("BDC dataset %s error: code %d - %s", ds, st.Code, st.Message)
+				}
+			}
+		}
+	}
+
+	return &domain.BDCEmpresasResult{
+		QueryId:              raw.QueryId,
+		BasicData:            raw.BasicData,
+		CurrentRelationships: raw.CurrentRelationships,
+		KycData:              raw.KycData,
+		OwnersKyc:            raw.OwnersKyc,
+		EconomicGroupKyc:     raw.EconomicGroupKyc,
+	}, nil
+}

@@ -14,8 +14,9 @@ type Envelope struct {
 }
 
 type EnvelopeData struct {
-	Record *Record     `json:"record,omitempty"`
-	Audit  *AuditTrail `json:"audit,omitempty"`
+	Record   any `json:"record,omitempty"`
+	Audit    any `json:"audit,omitempty"`
+	Analysis any `json:"analysis,omitempty"`
 }
 
 type Record struct {

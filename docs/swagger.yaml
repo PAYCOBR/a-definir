@@ -1,26 +1,4 @@
 definitions:
-  domain.AnalysisResult:
-    properties:
-      code:
-        type: string
-      description:
-        type: string
-    type: object
-  domain.AuditTrail:
-    properties:
-      biometry_id:
-        type: string
-      document_image_id:
-        type: string
-      documentscopy_id:
-        type: string
-      face_image_id:
-        type: string
-      kyc_evidence_id:
-        type: string
-      kyc_id:
-        type: string
-    type: object
   domain.Envelope:
     properties:
       data:
@@ -32,10 +10,9 @@ definitions:
     type: object
   domain.EnvelopeData:
     properties:
-      audit:
-        $ref: '#/definitions/domain.AuditTrail'
-      record:
-        $ref: '#/definitions/domain.Record'
+      analysis: {}
+      audit: {}
+      record: {}
     type: object
   domain.EnvelopeStatus:
     enum:
@@ -45,38 +22,9 @@ definitions:
     x-enum-varnames:
     - EnvelopeStatusSuccess
     - EnvelopeStatusError
-  domain.Record:
+  domain.PJVerificationRequest:
     properties:
-      age:
-        type: integer
-      analysis_result:
-        items:
-          $ref: '#/definitions/domain.AnalysisResult'
-        type: array
-      birth_date:
-        description: yyyy-mm-dd
-        type: string
-      company_name:
-        type: string
-      gender:
-        type: string
-      legal_name:
-        type: string
-      mothers_name:
-        type: string
-      name:
-        type: string
-      sponsorships:
-        $ref: '#/definitions/domain.Sponsorships'
-    type: object
-  domain.Sponsorships:
-    properties:
-      name:
-        type: string
-      tax_id:
-        description: CPF or CNPJ
-        type: string
-      tax_id_number:
+      document:
         type: string
     type: object
 info:
@@ -144,7 +92,41 @@ paths:
       - BearerAuth: []
       summary: Verify Pessoa Física (PF)
       tags:
-      - verify
+      - Pessoa Física
+  /verify/pj:
+    post:
+      consumes:
+      - application/json
+      description: Runs the PJ verification pipeline against BigDataCorp and returns
+        risk signals.
+      parameters:
+      - description: CNPJ
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.PJVerificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pipeline completed (verdict in message DA-0000, risk level
+            in data.analysis)
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "422":
+          description: Unprocessable Entity (invalid CNPJ or malformed request)
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "500":
+          description: System Error during pipeline
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Verify Pessoa Jurídica (PJ)
+      tags:
+      - Pessoa Jurídica
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and the JWT token.
