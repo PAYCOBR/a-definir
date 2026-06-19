@@ -78,7 +78,10 @@ func (u *VerifyPJUsecase) Execute(ctx context.Context, req domain.PJVerification
 		EconomicGroupKyc:     econRes.EconomicGroupKyc,
 	}
 
-	analysis := domain.EvaluatePJSignals(merged, u.cnaeRepo)
+	analysis, err := domain.EvaluatePJSignals(merged, u.cnaeRepo)
+	if err != nil {
+		return nil, err
+	}
 	record := domain.ExtractPJRecord(merged)
 
 	audit := domain.PJAuditTrail{

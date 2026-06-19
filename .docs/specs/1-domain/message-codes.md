@@ -77,4 +77,7 @@ reference tables.
 - `DA-0030` RESERVED — Criminal proceedings / arrest warrants → CRITICAL
 - `DA-0031` RESERVED — UBO / tax haven ownership → HIGH
 - `DA-0032` RESERVED — Virtual/shared address → HIGH
-- `DA-0034` RESERVED — Capital incompatibility with CNAE → MEDIUM
+- `DA-0034` RESERVED — Capital incompatibility com CNAE → MEDIUM
+
+### Integration Errors
+- `DA-0035` Provider data missing: basic_data or TaxIdStatus not returned by provider

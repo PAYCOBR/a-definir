@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -72,6 +73,12 @@ func (h *VerifyPJHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		telemetry.RecordError(ctx, err)
 		logger.Error("PJ Verification pipeline failed with system error", "error", err.Error())
+
+		if errors.Is(err, domain.ErrMissingBasicData) {
+			writeError(w, http.StatusBadGateway, "DA-0035", err.Error())
+			return
+		}
+
 		writeError(w, http.StatusInternalServerError, "DA-0003", "System Error: "+err.Error())
 		return
 	}

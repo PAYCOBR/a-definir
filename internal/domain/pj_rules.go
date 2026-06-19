@@ -1,9 +1,12 @@
 package domain
 
 import (
+	"errors"
 	"strings"
 	"time"
 )
+
+var ErrMissingBasicData = errors.New("provider data missing: basic_data or TaxIdStatus not returned")
 
 func parseBDCDate(s string) (time.Time, error) {
 	if len(s) == 10 {
@@ -12,33 +15,35 @@ func parseBDCDate(s string) (time.Time, error) {
 	return time.Parse(time.RFC3339, s)
 }
 
-func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) PJAnalysisResult {
+func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) (PJAnalysisResult, error) {
 	var signals []PJSignal
 	now := time.Now()
 
 	// Stage 1: Basic Data
-	if bdc.BasicData != nil {
-		if bdc.BasicData.TaxIdStatus != "ATIVA" {
-			signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0018", Description: "Company inactive"})
-		}
+	if bdc.BasicData == nil || bdc.BasicData.TaxIdStatus == "" {
+		return PJAnalysisResult{}, ErrMissingBasicData
+	}
 
-		if bdc.BasicData.FoundedDate != "" {
-			if t, err := parseBDCDate(bdc.BasicData.FoundedDate); err == nil {
-				days := int(now.Sub(t).Hours() / 24)
-				if days <= 30 {
-					signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0023", Description: "Company age <= 1 month"})
-				} else if days > 30 && days <= 180 {
-					signals = append(signals, PJSignal{Level: RiskLevelMedium, Code: "DA-0024", Description: "Company age > 1 month and < 6 months"})
-				}
+	if bdc.BasicData.TaxIdStatus != "ATIVA" {
+		signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0018", Description: "Company inactive"})
+	}
+
+	if bdc.BasicData.FoundedDate != "" {
+		if t, err := parseBDCDate(bdc.BasicData.FoundedDate); err == nil {
+			days := int(now.Sub(t).Hours() / 24)
+			if days <= 30 {
+				signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0023", Description: "Company age <= 1 month"})
+			} else if days > 30 && days <= 180 {
+				signals = append(signals, PJSignal{Level: RiskLevelMedium, Code: "DA-0024", Description: "Company age > 1 month and < 6 months"})
 			}
 		}
+	}
 
-		for _, act := range bdc.BasicData.Activities {
-			norm := strings.ReplaceAll(strings.ReplaceAll(act.Code, "-", ""), "/", "")
-			if cnaeRepo.IsRiskCNAE(norm) {
-				signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0028", Description: "Company has CNAE classified as high-risk"})
-				break
-			}
+	for _, act := range bdc.BasicData.Activities {
+		norm := strings.ReplaceAll(strings.ReplaceAll(act.Code, "-", ""), "/", "")
+		if cnaeRepo.IsRiskCNAE(norm) {
+			signals = append(signals, PJSignal{Level: RiskLevelHigh, Code: "DA-0028", Description: "Company has CNAE classified as high-risk"})
+			break
 		}
 	}
 
@@ -131,7 +136,7 @@ func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) PJAnalys
 	return PJAnalysisResult{
 		RiskLevel: risk,
 		Signals:   signals,
-	}
+	}, nil
 }
 
 func ExtractPJRecord(bdc *BDCEmpresasResult) PJRecord {
