@@ -44,7 +44,7 @@ the foundation for all subsequent stages.
 | `TaxIdStatus != "ATIVA"` | CRITICAL | DA-0018 |
 | `FoundedDate` within last 30 days (`Age < 1 month`) | HIGH | DA-0023 |
 | `FoundedDate` 31–180 days ago (`1 month < Age < 6 months`) | MEDIUM | DA-0024 |
-| Any `Activities[].Code` (normalized, all IsMain values) matches CNAE risk list | HIGH | DA-0028 |
+| Any `Activities[].Code` (normalized, all IsMain values) matches CNAE risk list | DYNAMIC | DA-0028 |
 
 CNAE normalization: strip `-` and `/` from reference list before comparison.
 Check ALL activities — primary (`IsMain: true`) AND secondary (`IsMain: false`).

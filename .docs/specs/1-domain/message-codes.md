@@ -65,7 +65,9 @@ reference tables.
 ### HIGH signals (continued)
 - `DA-0027` Economic group member is PEP or sanctioned (MatchRate >= 95)     (economic_group_kyc)
   — [member DocNumber/DocType in description]
-- `DA-0028` Company has CNAE classified as high-risk (COAF/BACEN/CVM list)   (basic_data)
+
+### Dynamic signals (level varies)
+- `DA-0028` Company has CNAE classified as risk (level defined by CNAE map)  (basic_data)
   — applies to primary AND secondary CNAEs
 
 ### MEDIUM signals (continued)
