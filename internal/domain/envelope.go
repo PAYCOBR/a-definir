@@ -50,3 +50,15 @@ type AuditTrail struct {
 	FaceImageID     string `json:"face_image_id"`
 	DocumentImageID string `json:"document_image_id"`
 }
+
+type ImageValidationEnvelope struct {
+	Status  EnvelopeStatus              `json:"status"`
+	Message string                      `json:"message"`
+	Data    ImageValidationEnvelopeData `json:"data"`
+}
+
+type ImageValidationEnvelopeData struct {
+	Result         string   `json:"result"`
+	ContainsFace   bool     `json:"contains_face"`
+	AnalysisResult []string `json:"analysis_result"`
+}

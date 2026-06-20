@@ -22,6 +22,26 @@ definitions:
     x-enum-varnames:
     - EnvelopeStatusSuccess
     - EnvelopeStatusError
+  domain.ImageValidationEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/domain.ImageValidationEnvelopeData'
+      message:
+        type: string
+      status:
+        $ref: '#/definitions/domain.EnvelopeStatus'
+    type: object
+  domain.ImageValidationEnvelopeData:
+    properties:
+      analysis_result:
+        items:
+          type: string
+        type: array
+      contains_face:
+        type: boolean
+      result:
+        type: string
+    type: object
   domain.PJVerificationRequest:
     properties:
       document:
@@ -91,6 +111,92 @@ paths:
       security:
       - BearerAuth: []
       summary: Verify Pessoa Física (PF)
+      tags:
+      - Pessoa Física
+  /verify/pf/image/document:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Validates a single image (document or face) against BigDataCorp
+        Image Quality endpoint without running the full KYC/Biometrics pipeline.
+      parameters:
+      - description: Image file to validate
+        in: formData
+        name: image_file
+        type: file
+      - description: URL to Image (alternative to file)
+        in: formData
+        name: image_url
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Validation evaluated.
+          schema:
+            $ref: '#/definitions/domain.ImageValidationEnvelope'
+        "422":
+          description: Unprocessable Entity (missing fields or bad parameters)
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "500":
+          description: System Error during pipeline
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "502":
+          description: Upstream API Error
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "504":
+          description: Upstream API Timeout
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Standalone Image Validation
+      tags:
+      - Pessoa Física
+  /verify/pf/image/face:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Validates a single image (document or face) against BigDataCorp
+        Image Quality endpoint without running the full KYC/Biometrics pipeline.
+      parameters:
+      - description: Image file to validate
+        in: formData
+        name: image_file
+        type: file
+      - description: URL to Image (alternative to file)
+        in: formData
+        name: image_url
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Validation evaluated.
+          schema:
+            $ref: '#/definitions/domain.ImageValidationEnvelope'
+        "422":
+          description: Unprocessable Entity (missing fields or bad parameters)
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "500":
+          description: System Error during pipeline
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "502":
+          description: Upstream API Error
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+        "504":
+          description: Upstream API Timeout
+          schema:
+            $ref: '#/definitions/domain.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Standalone Image Validation
       tags:
       - Pessoa Física
   /verify/pj:

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"data-api/internal/client"
 	"data-api/internal/domain"
 	"data-api/internal/telemetry"
 	"data-api/internal/usecase"
@@ -79,7 +80,15 @@ func (h *VerifyPJHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		writeError(w, http.StatusInternalServerError, "DA-0003", "System Error: "+err.Error())
+		status := http.StatusInternalServerError
+		var upstreamErr *client.UpstreamError
+		if errors.Is(err, context.DeadlineExceeded) {
+			status = http.StatusGatewayTimeout
+		} else if errors.As(err, &upstreamErr) {
+			status = http.StatusBadGateway
+		}
+
+		writeError(w, status, "DA-0003", "System Error: "+err.Error())
 		return
 	}
 

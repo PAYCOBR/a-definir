@@ -70,6 +70,68 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Envelope" }
 
+  /verify/pf/image/document:
+    post:
+      tags: [Verification]
+      summary: PF standalone document image validation
+      description: >
+        Runs the local pre-flight and BDC image quality (documento) for a single image.
+        Does NOT proceed to documentoscopy or biometrics.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image_file:
+                  type: string
+                  format: binary
+                  description: Document image file. Use this OR image_url.
+                image_url:
+                  type: string
+                  description: Internal S3 URL for the image. Use this OR image_file.
+      responses:
+        "200":
+          description: Validation completed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImageValidationEnvelope" }
+        "422":
+          description: Validation error (missing/duplicate image field, public URL).
+        "401":
+          description: Missing/invalid Bearer token.
+
+  /verify/pf/image/face:
+    post:
+      tags: [Verification]
+      summary: PF standalone face/selfie image validation
+      description: >
+        Runs the local pre-flight and BDC image quality (face) for a single image.
+        Does NOT proceed to documentoscopy or biometrics.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image_file:
+                  type: string
+                  format: binary
+                image_url:
+                  type: string
+      responses:
+        "200":
+          description: Validation completed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImageValidationEnvelope" }
+        "422":
+          description: Validation error.
+        "401":
+          description: Missing/invalid Bearer token.
+
   /health:
     get:
       tags: [Operational]
@@ -79,6 +141,22 @@ paths:
 
 components:
   schemas:
+    ImageValidationEnvelope:
+      type: object
+      description: Custom envelope for standalone image validation endpoints.
+      properties:
+        status: { type: string, enum: [success, error] }
+        message: { type: string, example: "[DA-0000] Analyzed" }
+        data:
+          type: object
+          properties:
+            result: { type: string, enum: [approved, rejected] }
+            contains_face: { type: boolean }
+            analysis_result:
+              type: array
+              items: { type: string }
+              description: List of validation feedbacks (e.g. "[DA-0037] Image dimensions are too big")
+
     Envelope:
       type: object
       description: >

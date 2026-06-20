@@ -1,0 +1,83 @@
+package usecase
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+
+	"data-api/internal/domain"
+)
+
+type VerifyPFImageUsecase struct {
+	bdcClient BDCClient
+	s3Client  S3Client
+}
+
+func NewVerifyPFImageUsecase(bdcClient BDCClient, s3Client S3Client) *VerifyPFImageUsecase {
+	return &VerifyPFImageUsecase{
+		bdcClient: bdcClient,
+		s3Client:  s3Client,
+	}
+}
+
+func (u *VerifyPFImageUsecase) Execute(ctx context.Context, img domain.ImageSource, isFace bool) (*domain.ImageValidationEnvelopeData, error) {
+	// 1. Resolve image source
+	base64Str, err := u.resolveImage(ctx, img)
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. Call BDC Image Quality
+	iqRes, _, err := u.bdcClient.ImageQuality(ctx, isFace, base64Str)
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. Prepare response
+	data := &domain.ImageValidationEnvelopeData{
+		ContainsFace:   iqRes.ContainsFace,
+		AnalysisResult: iqRes.Feedback,
+	}
+
+	// Fallback logic if validation_Feedback is empty but flags indicate poor quality
+	if len(data.AnalysisResult) == 0 {
+		if iqRes.ImageIsBig {
+			data.AnalysisResult = append(data.AnalysisResult, "[DA-0036] Image size is too big")
+		}
+		if iqRes.OverSizedImage {
+			data.AnalysisResult = append(data.AnalysisResult, "[DA-0037] Image dimensions are too big")
+		}
+		if iqRes.DownSizedImage {
+			data.AnalysisResult = append(data.AnalysisResult, "[DA-0038] Image dimensions are too short")
+		}
+		if iqRes.PoorImage {
+			data.AnalysisResult = append(data.AnalysisResult, "[DA-0039] Image quality is too low")
+		}
+		if !iqRes.ImageDistanceOk {
+			data.AnalysisResult = append(data.AnalysisResult, "[DA-0040] Inadequated subject distance")
+		}
+	}
+
+	// Determine Approved / Rejected
+	// Rejection condition: any feedback is present or status != OK
+	data.Result = "approved"
+	if len(data.AnalysisResult) > 0 || iqRes.Status != domain.StatusOK {
+		data.Result = "rejected"
+	}
+
+	return data, nil
+}
+
+func (u *VerifyPFImageUsecase) resolveImage(ctx context.Context, img domain.ImageSource) (string, error) {
+	if img.Kind == domain.KindFile {
+		return base64.StdEncoding.EncodeToString(img.Bytes), nil
+	}
+	if img.Kind == domain.KindS3URL {
+		fetched, err := u.s3Client.FetchImage(ctx, img.S3URL)
+		if err != nil {
+			return "", err
+		}
+		return base64.StdEncoding.EncodeToString(fetched.Bytes), nil
+	}
+	return "", errors.New("unknown image source kind")
+}

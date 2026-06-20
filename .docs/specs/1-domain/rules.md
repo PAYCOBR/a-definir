@@ -87,6 +87,24 @@ Order: local pre-flight (free) → BDC image quality (cheap) → documentoscopy
    **Reuse note**: if the CPF-absent fallback (step 3) already called
    `/pessoas`, the result is REUSED here — no second paid call.
 
+### Standalone image validation (endpoints /verify/pf/image/*)
+These endpoints evaluate a single image using ONLY Stage 1 (Local pre-flight) and Stage 2 (BDC image quality). They do not run documentoscopy or KYC.
+
+The response payload differs from the standard envelope. Its `data` object contains:
+- `result`: "approved" or "rejected"
+- `contains_face`: boolean (from BDC `containsFace`)
+- `analysis_result`: list of string feedbacks
+
+**Fallback logic for empty validation_Feedback**:
+If BDC returns boolean flags indicating a bad image but `validation_Feedback` is empty, the service must inject the following fallback strings into `analysis_result` for each flag that is `true` (or `false` for imageDistanceOk):
+- `imageIsBig == true` → `[DA-0036] Image size is too big`
+- `overSizedImage == true` → `[DA-0037] Image dimensions are too big`
+- `downSizedImage == true` → `[DA-0038] Image dimensions are too short`
+- `poorImage == true` → `[DA-0039] Image quality is too low`
+- `imageDistanceOk == false` → `[DA-0040] Inadequated subject distance`
+
+These string fallbacks must be defined as constants in the Go implementation.
+
 ### Note on liveness (ADR 0022)
 The BigDataCorp liveness service is only available via SDK/WebView — there is
 no direct REST endpoint. In the data-api synchronous flow, **biometrics 1:1

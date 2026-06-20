@@ -22,6 +22,15 @@ type BDCClient struct {
 	httpClient *http.Client
 }
 
+type UpstreamError struct {
+	Provider   string
+	StatusCode int
+}
+
+func (e *UpstreamError) Error() string {
+	return fmt.Sprintf("%s HTTP error: %d", e.Provider, e.StatusCode)
+}
+
 func NewBDCClient(cfg *config.Config) *BDCClient {
 	return &BDCClient{
 		cfg: cfg,
@@ -67,22 +76,28 @@ func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any)
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("BDC HTTP error: %d", resp.StatusCode)
+		return nil, &UpstreamError{Provider: "BDC", StatusCode: resp.StatusCode}
 	}
 
 	return io.ReadAll(resp.Body)
 }
 
 // ImageQuality
-type bdcImageQualityResponse struct {
-	TicketID           string   `json:"ticketId"`
-	ResultCode         int      `json:"resultCode"`
-	ResultMessage      string   `json:"resultMessage"`
-	OverSizedImage     bool     `json:"overSizedImage"`
-	DownSizedImage     bool     `json:"downSizedImage"`
-	PoorImage          bool     `json:"poorImage"`
-	ContainsFace       bool     `json:"containsFace"`
-	ValidationFeedback []string `json:"validation_Feedback"`
+type bdcImageQualityWrapper struct {
+	Result []struct {
+		ImageQuality struct {
+			TicketID           string   `json:"ticketId"`
+			ResultCode         int      `json:"resultCode"`
+			ResultMessage      string   `json:"resultMessage"`
+			ImageIsBig         bool     `json:"imageIsBig"`
+			OverSizedImage     bool     `json:"overSizedImage"`
+			DownSizedImage     bool     `json:"downSizedImage"`
+			PoorImage          bool     `json:"poorImage"`
+			ContainsFace       bool     `json:"containsFace"`
+			ImageDistanceOk    bool     `json:"imageDistanceOk"`
+			ValidationFeedback []string `json:"validation_Feedback"`
+		} `json:"ImageQuality"`
+	} `json:"Result"`
 }
 
 func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string) (*domain.ImageQualityResult, string, error) {
@@ -99,10 +114,16 @@ func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string
 		return nil, "", err
 	}
 
-	var raw bdcImageQualityResponse
-	if err := json.Unmarshal(resBytes, &raw); err != nil {
+	var wrapper bdcImageQualityWrapper
+	if err := json.Unmarshal(resBytes, &wrapper); err != nil {
 		return nil, "", err
 	}
+
+	if len(wrapper.Result) == 0 {
+		return nil, "", fmt.Errorf("BDC empty Result array")
+	}
+
+	raw := wrapper.Result[0].ImageQuality
 
 	status := domain.StatusOK
 	if raw.ResultCode != expectedCode {
@@ -110,13 +131,15 @@ func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string
 	}
 
 	return &domain.ImageQualityResult{
-		OverSizedImage: raw.OverSizedImage,
-		DownSizedImage: raw.DownSizedImage,
-		PoorImage:      raw.PoorImage,
-		ContainsFace:   raw.ContainsFace,
-		ResultCode:     raw.ResultCode,
-		Status:         status,
-		Feedback:       raw.ValidationFeedback,
+		ImageIsBig:      raw.ImageIsBig,
+		OverSizedImage:  raw.OverSizedImage,
+		DownSizedImage:  raw.DownSizedImage,
+		PoorImage:       raw.PoorImage,
+		ContainsFace:    raw.ContainsFace,
+		ImageDistanceOk: raw.ImageDistanceOk,
+		ResultCode:      raw.ResultCode,
+		Status:          status,
+		Feedback:        raw.ValidationFeedback,
 	}, raw.TicketID, nil
 }
 

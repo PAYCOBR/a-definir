@@ -83,3 +83,11 @@ reference tables.
 
 ### Integration Errors
 - `DA-0035` Provider data missing: basic_data or TaxIdStatus not returned by provider
+
+## Image Validation Fallbacks
+These codes are used when the provider flags an image issue but `validation_Feedback` is empty:
+- `DA-0036` Image size is too big                (imageIsBig == true)
+- `DA-0037` Image dimensions are too big         (overSizedImage == true)
+- `DA-0038` Image dimensions are too short       (downSizedImage == true)
+- `DA-0039` Image quality is too low             (poorImage == true)
+- `DA-0040` Inadequated subject distance         (imageDistanceOk == false)

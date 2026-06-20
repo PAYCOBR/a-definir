@@ -119,9 +119,10 @@ returned to the client.
 - Documentoscopy → `TicketId`, `ResultCode` (success 70), `ResultMessage`.
   - `OfficialInfo` and `DocInfo` are returned as objects with known/fixed keys (e.g., `OFFICIALNAME`, `OFFICIALAGE`), although fields may be absent. They must be mapped as concrete objects/structs, not dynamic maps.
   - `ForensicValidations` returns dynamic keys where the key is the validation code (e.g., `"-924"`, `"-925"`) and the value is the description. This MUST be parsed as a dynamic dictionary (`map[string]any`).
-- Image quality (document) → `ticketId`, `resultCode`, `resultMessage`.
-- Image quality (face) → `POST https://plugin.bigdatacorp.com.br/qualidadedeimagem/face`
-  → `ticketId`, `resultCode` (success 62), `resultMessage`.
+- Image quality (document & face) →
+  The payload is nested inside a `Result` array, not flat at the root:
+  `{"Result": [{"ImageQuality": {"ticketId": "...", "resultCode": 61, "poorImage": false, ...}}]}`
+  The go client MUST unmarshal this nested structure rather than a flat struct. Success codes: 61 (document) and 62 (face).
 - KYC → DIFFERENT shape:
   - `QueryId` (the query id), `ElapsedMilliseconds`, `QueryDate`.
   - `Status.kyc[]` = `{ Code, Message }` PER dataset (nested, not root-level).

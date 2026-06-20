@@ -94,6 +94,138 @@
                 }
             }
         },
+        "/verify/pf/image/document": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Validates a single image (document or face) against BigDataCorp Image Quality endpoint without running the full KYC/Biometrics pipeline.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Pessoa Física"
+                ],
+                "summary": "Standalone Image Validation",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Image file to validate",
+                        "name": "image_file",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "URL to Image (alternative to file)",
+                        "name": "image_url",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Validation evaluated.",
+                        "schema": {
+                            "$ref": "#/definitions/domain.ImageValidationEnvelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity (missing fields or bad parameters)",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "System Error during pipeline",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream API Error",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "504": {
+                        "description": "Upstream API Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/verify/pf/image/face": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Validates a single image (document or face) against BigDataCorp Image Quality endpoint without running the full KYC/Biometrics pipeline.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Pessoa Física"
+                ],
+                "summary": "Standalone Image Validation",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Image file to validate",
+                        "name": "image_file",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "URL to Image (alternative to file)",
+                        "name": "image_url",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Validation evaluated.",
+                        "schema": {
+                            "$ref": "#/definitions/domain.ImageValidationEnvelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity (missing fields or bad parameters)",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "System Error during pipeline",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream API Error",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    },
+                    "504": {
+                        "description": "Upstream API Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/verify/pj": {
             "post": {
                 "security": [
@@ -179,6 +311,37 @@
                 "EnvelopeStatusSuccess",
                 "EnvelopeStatusError"
             ]
+        },
+        "domain.ImageValidationEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/domain.ImageValidationEnvelopeData"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/domain.EnvelopeStatus"
+                }
+            }
+        },
+        "domain.ImageValidationEnvelopeData": {
+            "type": "object",
+            "properties": {
+                "analysis_result": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "contains_face": {
+                    "type": "boolean"
+                },
+                "result": {
+                    "type": "string"
+                }
+            }
         },
         "domain.PJVerificationRequest": {
             "type": "object",

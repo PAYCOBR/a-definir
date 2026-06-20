@@ -57,13 +57,15 @@ type IdentityResult struct {
 }
 
 type ImageQualityResult struct {
-	OverSizedImage bool
-	DownSizedImage bool
-	PoorImage      bool
-	ContainsFace   bool
-	ResultCode     int
-	Status         StageStatus
-	Feedback       []string // for poorImage validation_Feedback
+	ImageIsBig      bool
+	OverSizedImage  bool
+	DownSizedImage  bool
+	PoorImage       bool
+	ContainsFace    bool
+	ImageDistanceOk bool
+	ResultCode      int
+	Status          StageStatus
+	Feedback        []string // for poorImage validation_Feedback
 }
 
 type BiometricResult struct {

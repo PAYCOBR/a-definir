@@ -65,11 +65,14 @@ func main() {
 
 	// 5. Initialize Usecases
 	verifyPFUsecase := usecase.NewVerifyPFUsecase(bdcClient, s3Client)
+	verifyPFImageUsecase := usecase.NewVerifyPFImageUsecase(bdcClient, s3Client)
 	cnaeRepo := repository.NewCNAEMemoryRepository()
 	verifyPJUsecase := usecase.NewVerifyPJUsecase(bdcClient, cnaeRepo)
 
 	// 6. Initialize Handlers and Middleware
 	pfHandler := handler.NewVerifyPFHandler(verifyPFUsecase, cfg.ExternalCallTimeout)
+	pfImageDocHandler := handler.NewVerifyPFImageHandler(verifyPFImageUsecase, false, cfg.ExternalCallTimeout)
+	pfImageFaceHandler := handler.NewVerifyPFImageHandler(verifyPFImageUsecase, true, cfg.ExternalCallTimeout)
 	pjHandler := handler.NewVerifyPJHandler(verifyPJUsecase, cfg.ExternalCallTimeout)
 	omniauth := handler.NewOmniauthMiddleware(cfg)
 	telemetryMw := handler.NewTelemetryMiddleware()
@@ -79,6 +82,8 @@ func main() {
 
 	// Apply Middlewares: Omniauth wraps only the protected endpoints
 	mux.Handle("/verify/pf", omniauth.Wrap(pfHandler))
+	mux.Handle("/verify/pf/image/document", omniauth.Wrap(pfImageDocHandler))
+	mux.Handle("/verify/pf/image/face", omniauth.Wrap(pfImageFaceHandler))
 	mux.Handle("/verify/pj", omniauth.Wrap(pjHandler))
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
