@@ -97,7 +97,7 @@ func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		telemetry.RecordError(ctx, err)
 		logger.Error("Verification pipeline failed with system error", "error", err.Error())
-		
+
 		status := http.StatusInternalServerError
 		var upstreamErr *client.UpstreamError
 		if errors.Is(err, context.DeadlineExceeded) {
