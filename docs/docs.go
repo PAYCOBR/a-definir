@@ -44,6 +44,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "boolean",
+                        "description": "When false, skips local pre-flight validation and BDC image quality checks (stages 1–2). Images are still required. Default: true. See ADR 0032.",
+                        "name": "check_images",
+                        "in": "formData"
+                    },
+                    {
                         "type": "file",
                         "description": "Front document image file",
                         "name": "front_file",

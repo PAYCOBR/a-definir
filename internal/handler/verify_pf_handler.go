@@ -31,6 +31,7 @@ func NewVerifyPFHandler(u *usecase.VerifyPFUsecase, timeout time.Duration) *Veri
 // @Accept multipart/form-data
 // @Produce json
 // @Param document formData string true "CPF number (digits only or formatted)"
+// @Param check_images formData bool false "When false, skips local pre-flight validation and BDC image quality checks (stages 1–2). Images are still required. Default: true. See ADR 0032."
 // @Param front_file formData file false "Front document image file"
 // @Param back_file formData file false "Back document image file"
 // @Param selfie_file formData file false "Selfie image file"

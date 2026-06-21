@@ -68,6 +68,12 @@ paths:
         name: document
         required: true
         type: string
+      - description: 'When false, skips local pre-flight validation and BDC image
+          quality checks (stages 1–2). Images are still required. Default: true. See
+          ADR 0032.'
+        in: formData
+        name: check_images
+        type: boolean
       - description: Front document image file
         in: formData
         name: front_file
