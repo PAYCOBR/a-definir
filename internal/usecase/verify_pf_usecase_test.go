@@ -69,13 +69,14 @@ func (m *mockBDCClient) KYC(ctx context.Context, document string, datasets []str
 
 func TestVerifyPFUsecase_Execute(t *testing.T) {
 	tests := []struct {
-		name        string
-		req         domain.VerificationRequest
-		setupMocks  func(*mockBDCClient, *mockS3Client)
-		wantOverall domain.StageStatus
-		wantErr     bool
-		wantName    string
-		wantPep     bool
+		name                   string
+		req                    domain.VerificationRequest
+		setupMocks             func(*mockBDCClient, *mockS3Client)
+		wantOverall            domain.StageStatus
+		wantErr                bool
+		wantName               string
+		wantPep                bool
+		wantCheckImagesSkipped bool
 	}{
 		{
 			name: "Happy Path - All Approved",
@@ -85,15 +86,13 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
 					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
 				},
-				Selfie: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := false
-					if string(decoded) == "front" {
-						hasFace = true
-					}
+					hasFace := string(decoded) == "front"
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 			},
@@ -110,15 +109,13 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
 					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
 				},
-				Selfie: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := false
-					if string(decoded) == "back" {
-						hasFace = true
-					}
+					hasFace := string(decoded) == "back"
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 			},
@@ -135,7 +132,8 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
 					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
 				},
-				Selfie: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
@@ -160,7 +158,8 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
 					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
 				},
-				Selfie: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
@@ -190,15 +189,40 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					Front: domain.ImageSource{Kind: domain.KindS3URL, S3URL: "s3://internal/front.jpg"},
 					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
 				},
-				Selfie: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				s3.FetchImageFunc = func(ctx context.Context, u string) (*domain.ImageSource, error) {
 					return nil, errors.New("s3 connection timeout")
 				}
 			},
-			wantOverall: domain.StatusOK, // Wait, it will return err != nil, so overall is not relevant
-			wantErr:     true,
+			wantErr: true,
+		},
+		{
+			// ADR 0032: check_images=false skips stages 1–2; overall must still be OK
+			// when downstream stages pass. ImageQuality mock must NOT be called.
+			name: "Bypass check_images=false - Overall OK, image quality SKIPPED",
+			req: domain.VerificationRequest{
+				Document: "12345678909",
+				DocumentImages: domain.DocumentImages{
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+				},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				CheckImages: false,
+			},
+			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
+				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
+					// must not be called when CheckImages=false
+					return nil, "", errors.New("ImageQuality should not be called when check_images=false")
+				}
+			},
+			wantOverall:            domain.StatusOK,
+			wantErr:                false,
+			wantName:               "John Doe",
+			wantPep:                false,
+			wantCheckImagesSkipped: true,
 		},
 	}
 
@@ -222,6 +246,9 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 
 			if res.Overall != tt.wantOverall {
 				t.Errorf("Overall = %v, want %v", res.Overall, tt.wantOverall)
+			}
+			if res.CheckImagesSkipped != tt.wantCheckImagesSkipped {
+				t.Errorf("CheckImagesSkipped = %v, want %v", res.CheckImagesSkipped, tt.wantCheckImagesSkipped)
 			}
 			if res.Identity.Extracted.Name != tt.wantName {
 				t.Errorf("Name = %v, want %v", res.Identity.Extracted.Name, tt.wantName)

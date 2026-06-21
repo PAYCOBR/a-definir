@@ -22,6 +22,7 @@ type VerificationRequest struct {
 	Document       string
 	DocumentImages DocumentImages
 	Selfie         ImageSource
+	CheckImages    bool // when false, stages 1–2 (pre-flight validation + BDC image quality) are skipped (ADR 0032)
 }
 
 type StageStatus string
@@ -76,13 +77,14 @@ type BiometricResult struct {
 }
 
 type VerificationResult struct {
-	FrontImageQuality ImageQualityResult
-	BackImageQuality  ImageQualityResult
-	SelfieQuality     ImageQualityResult
-	Compliance        ComplianceResult
-	Identity          IdentityResult
-	Audit             AuditTrail
-	Overall           StageStatus
+	FrontImageQuality  ImageQualityResult
+	BackImageQuality   ImageQualityResult
+	SelfieQuality      ImageQualityResult
+	Compliance         ComplianceResult
+	Identity           IdentityResult
+	Audit              AuditTrail
+	Overall            StageStatus
+	CheckImagesSkipped bool // true when check_images=false was requested; distinguishes intentional SKIPPED from short-circuit SKIPPED (ADR 0032)
 }
 
 // Infrastructure integration types

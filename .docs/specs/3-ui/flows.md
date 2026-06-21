@@ -12,14 +12,19 @@ by definition (ADR 0003).
 ### What the caller sends
 A single `multipart/form-data` POST with:
 - `document` — the CPF (punctuated or digits-only).
-- `front_file` or `front_url` — the document front image.
-- `back_file` or `back_url` — the document back image.
-- `selfie_file` or `selfie_url` — the selfie.
+- `front_file` or `front_url` — the document front image (always required).
+- `back_file` or `back_url` — the document back image (always required).
+- `selfie_file` or `selfie_url` — the selfie (always required).
+- `check_images` (boolean, default `true`) — set to `false` to skip local
+  pre-flight validation and BDC image quality checks (stages 1–2). Images
+  must still be provided; the flag controls whether they are quality-gated.
 
 ### What happens inside (invisible to the caller)
 The service runs the PF pipeline in order (ADR 0010):
 1. Local pre-flight — validates and encodes images (free).
+   ↳ SKIPPED when `check_images=false`; source-resolution + base64 still occur.
 2. BDC image quality — validates image fitness, resolves front/back (cheap).
+   ↳ SKIPPED when `check_images=false`; front/back positions taken as submitted.
 3. Documentoscopy — validates document, extracts OfficialInfo if available.
    └─ If OfficialInfo absent: RG fallback via /pessoas (ADR 0020).
 4. Biometrics 1:1 — selfie vs. document-face (medium cost).

@@ -18,6 +18,9 @@ paths:
       description: >
         Runs the PF pipeline (local pre-flight -> BDC image quality ->
         documentoscopy -> biometrics 1:1 -> KYC). Returns the standard envelope.
+        When check_images=false, stages 1–2 (local pre-flight validation and BDC
+        image quality) are bypassed; images are still required and forwarded to
+        documentoscopy and biometrics without quality gating (ADR 0032).
       requestBody:
         required: true
         content:
@@ -31,6 +34,18 @@ paths:
                   description: CPF. Punctuated or digits-only; normalized and
                     check-digit-validated locally before any paid call.
                   example: "123.456.789-00"
+                check_images:
+                  type: boolean
+                  default: true
+                  description: >
+                    When true (default): full pipeline including local pre-flight
+                    validation and BDC image quality checks (stages 1–2).
+                    When false: stages 1–2 are skipped. Images are still
+                    source-resolved (S3 downloaded / file bytes read) and
+                    base64-encoded for documentoscopy and biometrics, but
+                    validation checks and BDC image quality API calls are
+                    not performed. Front/back position is taken as submitted
+                    (containsFace resolution via ADR 0011 is bypassed).
                 front_file:
                   type: string
                   format: binary

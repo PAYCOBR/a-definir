@@ -55,14 +55,16 @@ func EvaluateForensics(buckets []ForensicBucket) StageStatus {
 	return StatusOK
 }
 
-// OverallStatus derives the final overall status of the verification
+// OverallStatus derives the final overall status of the verification.
+// Bypass carve-out (ADR 0032): when CheckImagesSkipped is true, image quality
+// statuses are intentional SKIPs and do NOT contribute to overall failure.
 func OverallStatus(res *VerificationResult) StageStatus {
-	// overall = OK only if ALL of: imageQuality OK, compliance OK, identity OK
-	if res.FrontImageQuality.Status != StatusOK ||
-		res.BackImageQuality.Status != StatusOK ||
-		res.SelfieQuality.Status != StatusOK {
-		// If any is input error/validation error, the pipeline is skipped
-		return getWorstStatus([]StageStatus{res.FrontImageQuality.Status, res.BackImageQuality.Status, res.SelfieQuality.Status})
+	if !res.CheckImagesSkipped {
+		if res.FrontImageQuality.Status != StatusOK ||
+			res.BackImageQuality.Status != StatusOK ||
+			res.SelfieQuality.Status != StatusOK {
+			return getWorstStatus([]StageStatus{res.FrontImageQuality.Status, res.BackImageQuality.Status, res.SelfieQuality.Status})
+		}
 	}
 
 	if res.Compliance.Status != StatusOK {

@@ -29,6 +29,12 @@ What the client submits to start a PF verification.
   (never by name) — see contract.md for why this matters.
 - `documentImages` (DocumentImages) — front + back, each a FILE or an S3 URL.
 - `selfie` (ImageSource) — photo of the person's face, for 1:1 biometrics.
+- `checkImages` (bool, default `true`) — when `false`, stages 1–2 (local
+  pre-flight validation and BDC image quality) are skipped. Images are still
+  required: they are source-resolved and base64-encoded for downstream stages
+  (documentoscopy, biometrics), but without quality gating. Front/back
+  position is taken as submitted — containsFace resolution (ADR 0011) is
+  bypassed. See ADR 0032 and rules.md → `check_images bypass`.
 
 ## Per-stage results
 
@@ -94,6 +100,10 @@ from the BDC `ImageQuality` object:
 - `resultCode` — success is 61 (document) / 62 (face); any other → not passed.
 - `status` (StageStatus) — OK only if every required image passes; otherwise
   INPUT_ERROR with the matching DA-xxxx code(s).
+  **Intentional bypass** (ADR 0032): when `checkImages = false`, this entire
+  stage is not called. `status` = SKIPPED and all audit IDs are empty.
+  This SKIPPED does NOT cause `overall` = FAILED (see rules.md → overall
+  derivation and the bypass carve-out).
 
 Front/back are resolved by face presence (ADR 0011): the document image with
 `containsFace == true` is the front and feeds the biometric base. Both-true or

@@ -12,6 +12,17 @@ stage fails, the later, costlier stages are SKIPPED.
 Order: local pre-flight (free) → BDC image quality (cheap) → documentoscopy
 (medium) → biometrics 1:1 (medium) → KYC compliance (the data query, last).
 
+**`check_images` bypass (ADR 0032)**: when the caller sends `check_images=false`,
+stages 1 and 2 below are INTENTIONALLY skipped. The pipeline enters directly at
+stage 3 (documentoscopy). Source resolution (S3 download / file bytes) and
+base64 encoding still occur — they are not "validation"; they are IO preparation
+required by all downstream stages. What is skipped is: format validation (decode
+header, size check), and the BDC `/qualidadedeimagem/*` calls.
+Front/back position is trusted as submitted; containsFace resolution (ADR 0011)
+is bypassed. Image quality audit IDs (`face_image_id`, `document_image_id`)
+remain empty strings. See the overall derivation rule for how intentional SKIPs
+are handled.
+
 1. **Local pre-flight (Go, free)** — runs first, for every image.
    - **Resolve the source**: if `kind = FILE`, use the bytes. If `kind = S3_URL`,
      validate the URL points to the internal bucket, then download (size limit +
@@ -149,8 +160,17 @@ the client regardless of outcome.
 
 ## Overall status derivation
 
-`overall` = OK only if ALL of: imageQuality OK, compliance OK, identity OK
-(both documentValid and biometricMatch true).
+`overall` = OK only if ALL of: imageQuality OK **or intentionally bypassed**,
+compliance OK, identity OK (both documentValid and biometricMatch true).
+
+**Bypass carve-out (ADR 0032)**: a SKIPPED `imageQuality` caused by
+`check_images=false` does NOT block `overall` = OK. The distinction is:
+- SKIPPED because a prior stage failed → pipeline short-circuit → contributes
+  FAILED to overall.
+- SKIPPED because the caller opted out via `check_images=false` → intentional
+  bypass → excluded from the overall derivation (treated as if the stage
+  were absent, not as a failure).
+The implementation must track bypass state separately from short-circuit SKIPs.
 
 Otherwise `overall` = FAILED, and the per-stage statuses tell the client which
 stage(s) caused it. ERROR in any stage (external failure) propagates as

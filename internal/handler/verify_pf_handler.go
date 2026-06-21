@@ -78,13 +78,16 @@ func (h *VerifyPFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	checkImages := r.FormValue("check_images") != "false"
+
 	req := domain.VerificationRequest{
 		Document: doc,
 		DocumentImages: domain.DocumentImages{
 			Front: *frontImg,
 			Back:  *backImg,
 		},
-		Selfie: *selfieImg,
+		Selfie:      *selfieImg,
+		CheckImages: checkImages,
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), h.timeout)

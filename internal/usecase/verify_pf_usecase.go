@@ -46,7 +46,9 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 		},
 	}
 
-	// 1. Local pre-flight: Resolve Images
+	// 1. Source resolution — always runs regardless of check_images (ADR 0032).
+	// Validation (format check, size check) and BDC image quality (stage 2) are
+	// conditional on req.CheckImages.
 	frontB64, err := u.resolveImage(ctx, req.DocumentImages.Front)
 	if err != nil {
 		return nil, err
@@ -60,65 +62,83 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 		return nil, err
 	}
 
-	// 2. Image Quality (Parallel)
-	g, gCtx := errgroup.WithContext(ctx)
+	// The base image for biometrics defaults to front. When check_images=true,
+	// this may be swapped after containsFace resolution (ADR 0011).
+	baseB64 := frontB64
 
-	var frontIQ *domain.ImageQualityResult
-	var frontIQAudit string
-	g.Go(func() error {
-		res, audit, err := u.bdcClient.ImageQuality(gCtx, false, frontB64)
-		if err != nil {
-			return err
+	if req.CheckImages {
+		// 2. Image Quality (Parallel)
+		g, gCtx := errgroup.WithContext(ctx)
+
+		var frontIQ *domain.ImageQualityResult
+		var frontIQAudit string
+		g.Go(func() error {
+			res, audit, err := u.bdcClient.ImageQuality(gCtx, false, frontB64)
+			if err != nil {
+				return err
+			}
+			frontIQ = res
+			frontIQAudit = audit
+			return nil
+		})
+
+		var backIQ *domain.ImageQualityResult
+		g.Go(func() error {
+			res, _, err := u.bdcClient.ImageQuality(gCtx, false, backB64)
+			if err != nil {
+				return err
+			}
+			backIQ = res
+			return nil
+		})
+
+		var selfieIQ *domain.ImageQualityResult
+		var selfieIQAudit string
+		g.Go(func() error {
+			res, audit, err := u.bdcClient.ImageQuality(gCtx, true, selfieB64)
+			if err != nil {
+				return err
+			}
+			selfieIQ = res
+			selfieIQAudit = audit
+			return nil
+		})
+
+		if err := g.Wait(); err != nil {
+			return nil, err
 		}
-		frontIQ = res
-		frontIQAudit = audit
-		return nil
-	})
 
-	var backIQ *domain.ImageQualityResult
-	g.Go(func() error {
-		res, _, err := u.bdcClient.ImageQuality(gCtx, false, backB64)
-		if err != nil {
-			return err
+		result.FrontImageQuality = *frontIQ
+		result.BackImageQuality = *backIQ
+		result.SelfieQuality = *selfieIQ
+		result.Audit.FaceImageID = selfieIQAudit
+		result.Audit.DocumentImageID = frontIQAudit
+
+		if frontIQ.Status != domain.StatusOK || backIQ.Status != domain.StatusOK || selfieIQ.Status != domain.StatusOK {
+			result.Overall = domain.OverallStatus(result)
+			return result, nil
 		}
-		backIQ = res
-		return nil
-	})
 
-	var selfieIQ *domain.ImageQualityResult
-	var selfieIQAudit string
-	g.Go(func() error {
-		res, audit, err := u.bdcClient.ImageQuality(gCtx, true, selfieB64)
-		if err != nil {
-			return err
+		// Resolve Front/Back via containsFace (ADR 0011)
+		resolvedFrontIQ, _, resolveStatus, _ := domain.ResolveDocumentFaces(*frontIQ, *backIQ)
+		if resolveStatus != domain.StatusOK {
+			result.FrontImageQuality.Status = resolveStatus
+			result.Overall = domain.OverallStatus(result)
+			return result, nil
 		}
-		selfieIQ = res
-		selfieIQAudit = audit
-		return nil
-	})
-
-	if err := g.Wait(); err != nil {
-		return nil, err // System Error
-	}
-
-	result.FrontImageQuality = *frontIQ
-	result.BackImageQuality = *backIQ
-	result.SelfieQuality = *selfieIQ
-	result.Audit.FaceImageID = selfieIQAudit
-	// Audit for documents doesn't map directly to front/back in openapi, usually DocumentImageID is a single field? We'll put front.
-	result.Audit.DocumentImageID = frontIQAudit
-
-	if frontIQ.Status != domain.StatusOK || backIQ.Status != domain.StatusOK || selfieIQ.Status != domain.StatusOK {
-		result.Overall = domain.OverallStatus(result)
-		return result, nil // Early short-circuit
-	}
-
-	// Resolve Front/Back (ADR 0011)
-	resolvedFrontIQ, _, resolveStatus, _ := domain.ResolveDocumentFaces(*frontIQ, *backIQ)
-	if resolveStatus != domain.StatusOK {
-		result.FrontImageQuality.Status = resolveStatus
-		result.Overall = domain.OverallStatus(result)
-		return result, nil
+		if resolvedFrontIQ.ContainsFace && result.BackImageQuality.ContainsFace {
+			baseB64 = frontB64
+		} else if !resolvedFrontIQ.ContainsFace {
+			baseB64 = backB64
+		}
+	} else {
+		// Stages 1–2 intentionally skipped (ADR 0032).
+		// Image quality statuses remain zero-value; mark result for overall carve-out.
+		result.FrontImageQuality.Status = domain.StatusSkipped
+		result.BackImageQuality.Status = domain.StatusSkipped
+		result.SelfieQuality.Status = domain.StatusSkipped
+		result.CheckImagesSkipped = true
+		// baseB64 stays as frontB64 — position trusted as submitted.
 	}
 
 	// 3. Documentoscopy
@@ -154,13 +174,9 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 		return result, nil
 	}
 
-	// 4. Biometrics
-	baseImg := frontB64
-	if !resolvedFrontIQ.ContainsFace && result.BackImageQuality.ContainsFace {
-		baseImg = backB64 // the back image actually had the face
-	}
-
-	bioRes, bioAudit, err := u.bdcClient.FaceMatch(ctx, baseImg, selfieB64)
+	// 4. Biometrics — baseB64 was set above: either resolved via containsFace
+	// (check_images=true) or taken as-submitted front (check_images=false, ADR 0032).
+	bioRes, bioAudit, err := u.bdcClient.FaceMatch(ctx, baseB64, selfieB64)
 	if err != nil {
 		return nil, err
 	}
