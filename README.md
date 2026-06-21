@@ -41,7 +41,12 @@ What Claude Code loads and executes at runtime:
   (`/writing-specs`, `/generating-go-code`, `/auditing-go-code`, `/startcycle`,
   `/run-data-api`). Auto-loaded when the request matches the skill description.
 - `.claude/settings.json` — MCP server registration (`mempalace-mcp`) and
-  pre-allowed Bash commands.
+  pre-allowed Bash commands. Committed to Git.
+- `.claude/settings.local.json` — per-developer config, **not committed**. After
+  running `headroom init claude`, this file holds the `ANTHROPIC_BASE_URL` env
+  var pointing to the headroom proxy, the `SessionStart`/`PreToolUse` hooks that
+  ensure the proxy is healthy before every session and Bash call, and the
+  `headroom@headroom-marketplace` plugin declaration.
 
 > **Legacy**: `.agents/` contains the original Antigravity instructions. They
 > are kept as reference but are not loaded by Claude Code.
@@ -99,39 +104,71 @@ parameter, or handle a change that contradicts a past decision — see
 
 ## Local Development Setup
 
-1. **Environment Variables**:
-   Copy the example environment file and fill in the required credentials.
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **Install Dependencies**:
-   ```bash
-   go mod download
-   ```
-
-3. **Run the Server**:
-   ```bash
-   go run cmd/server/main.go
-   ```
-   The service will start on `http://localhost:8080`.
-
-## MemPalace Configuration
-
-1. **Installation**
-   Ensure you have the MemPalace CLI installed and configured.
-
-2. **Local memory activation**
-   Run the following commands to index the project's knowledge:
+### 1. Service prerequisites
 
 ```bash
-$ mempalace mine .docs/specs  --wing payco-data-api
-
-$ mempalace mine .docs/memory --wing payco-data-api
-
-$ mempalace sync                                # dry-run: check orphan drawers
-
-$ mempalace sync --apply --wing payco-data-api  # apply removal of orphan drawers
-
-$ mempalace status                              # check what was indexed
+cp .env.example .env   # fill in BDC credentials + S3 config
+go mod download
 ```
+
+Start the server:
+
+```bash
+go run cmd/server/main.go   # listens on http://localhost:8080
+```
+
+### 2. Claude AI tooling
+
+This project is developed with **Claude Code** as the AI pair. Two local tools
+must be running for the full AI workflow to work: **MemPalace** (project
+knowledge index) and **Headroom** (context-optimization proxy).
+
+#### Headroom proxy
+
+Headroom sits between Claude Code and the Anthropic API, compresses large tool
+outputs on the fly, and exposes `headroom_retrieve`/`headroom_compress`/
+`headroom_stats` as MCP tools. **It must be running before starting Claude Code.**
+
+```bash
+# First-time setup (installs a systemd user service + Claude Code hooks):
+headroom install apply --memory
+headroom mcp install --agent claude
+headroom init claude           # writes hooks + ANTHROPIC_BASE_URL into .claude/settings.local.json
+
+# Every session — start the service (auto-starts on next login after apply):
+headroom install start
+
+# Verify:
+headroom install status
+```
+
+`headroom init claude` writes to `.claude/settings.local.json` (not committed).
+It sets `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` and installs `SessionStart`
+and `PreToolUse` hooks so the proxy is verified healthy before each session and
+Bash call.
+
+#### MemPalace
+
+MemPalace indexes the project's specs and memory files for fast semantic
+retrieval by Claude. Run these after cloning or after any spec/memory change:
+
+```bash
+mempalace mine .docs/specs  --wing payco-data-api
+mempalace mine .docs/memory --wing payco-data-api
+mempalace sync                                 # dry-run — review first
+mempalace sync --apply --wing payco-data-api   # apply removal of orphan drawers
+mempalace status
+```
+
+Mine only `.docs/` — never the repo root (avoids ingesting stale Go source
+copies). The local `palace.db` is a disposable search index; do not commit it.
+
+#### Starting Claude Code
+
+Once both services are running, start Claude Code normally:
+
+```bash
+claude    # ANTHROPIC_BASE_URL is picked up from .claude/settings.local.json
+```
+
+Headroom's hooks will confirm the proxy is healthy on startup.

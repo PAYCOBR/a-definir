@@ -41,6 +41,22 @@ Code lives at the **ROOT** following the Standard Go Project Layout. Never use
 **Never invent a fact about the system.** If it did not come from MemPalace or
 a local tool, do not assert it — search first.
 
+## Context management (Headroom)
+
+The **Headroom proxy** runs at `http://127.0.0.1:8787` and is set as
+`ANTHROPIC_BASE_URL` in `.claude/settings.local.json`. All API traffic flows
+through it automatically — no extra config needed per session.
+
+When a tool result is very large (file reads, test output, external API dumps),
+prefer `headroom_compress` to store it and `headroom_retrieve` to bring back
+only the needed excerpt. Use `headroom_stats` to inspect what is stored.
+
+The proxy must be running before starting Claude Code:
+```bash
+headroom install status   # check; if not running:
+headroom install start
+```
+
 ## Circuit breaker
 
 If the same step fails twice with the same error, or you detect alternation
