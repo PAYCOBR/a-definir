@@ -32,16 +32,19 @@ This project deliberately separates two kinds of knowledge into two trees. The
 distinction is intentional and differs from some community templates (e.g.
 ag-kit) that place everything under `.agents/`. Read this before moving files.
 
-### `.agents/` — agent behavior (the HOW), Antigravity runtime scope
-What Antigravity loads and executes at runtime:
-- `agents.md` — personas (@pm, @engineer, @qa, @devops), efficiency directive,
-  circuit breaker, concurrency rule.
-- `skills/<name>/SKILL.md` — procedures loaded on demand by their `description`
-  trigger (writing-specs, generating-go-code, auditing-go-code).
-- `workflows/startcycle.md` — the `/startcycle` slash command (SDD pipeline).
+### `.claude/` — agent behavior (the HOW), Claude Code runtime scope
+What Claude Code loads and executes at runtime:
+- `CLAUDE.md` — project rules: personas (@pm, @engineer, @qa, @devops),
+  efficiency directive (MemPalace MCP → local tools → reason), circuit breaker,
+  concurrency rule, spec dependency order.
+- `.claude/skills/<name>/SKILL.md` — procedures invoked as slash commands
+  (`/writing-specs`, `/generating-go-code`, `/auditing-go-code`, `/startcycle`,
+  `/run-data-api`). Auto-loaded when the request matches the skill description.
+- `.claude/settings.json` — MCP server registration (`mempalace-mcp`) and
+  pre-allowed Bash commands.
 
-Antigravity only treats `.agents/` as instruction source. Folder name `.agents`
-(plural) is the current default.
+> **Legacy**: `.agents/` contains the original Antigravity instructions. They
+> are kept as reference but are not loaded by Claude Code.
 
 ### `.docs/` — project knowledge (the WHAT and the WHY), NOT runtime rules
 What the project knows about itself. Antigravity does NOT auto-load this as
@@ -78,10 +81,17 @@ Skills point the agents to `.docs/` when knowledge is needed.
 
 ## Development cycle
 
-Run `/startcycle` in Antigravity to drive the full SDD pipeline: @pm specifies
+Run `/startcycle` in Claude Code to drive the full SDD pipeline: @pm specifies
 (human approval gate) → @engineer implements → @qa audits → @devops runs and
-validates → memory consolidation. Skills can also be invoked standalone for
-surgical tasks. See `.agents/workflows/startcycle.md`.
+validates → memory consolidation. Skills can also be invoked standalone:
+
+| Command | Role | When to use |
+|---|---|---|
+| `/writing-specs` | @pm | Plan a new feature or API change |
+| `/generating-go-code` | @engineer | Implement an approved spec |
+| `/auditing-go-code` | @qa | Review and fix generated code |
+| `/run-data-api` | @devops | Build, start, and smoke-test locally |
+| `/startcycle` | All | Full pipeline from scratch |
 
 For the day-to-day mechanics — how to request a new feature, tweak a
 parameter, or handle a change that contradicts a past decision — see
