@@ -23,6 +23,7 @@ definitions:
           $ref: '#/definitions/domain.AnalysisResult'
         type: array
       audit: {}
+      document: {}
       record: {}
     type: object
   domain.EnvelopeStatus:

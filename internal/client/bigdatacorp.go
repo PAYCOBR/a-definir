@@ -186,12 +186,17 @@ type BDCOfficialInfo struct {
 }
 
 type BDCDocInfo struct {
-	DocType              string `json:"DOCTYPE"`
+	DocType              any    `json:"DOCTYPE"`
 	Name                 string `json:"NAME"`
 	CPF                  string `json:"CPF"`
 	BirthDate            string `json:"BIRTHDATE"`
 	MotherName           string `json:"MOTHERNAME"`
 	IdentificationNumber string `json:"IDENTIFICATIONNUMBER"`
+	ExpeditionDate       string `json:"EXPEDITIONDATE"`
+	IdentificationUF     string `json:"IDENTIFICATIONUF"`
+	DocEmissionPlace     string `json:"DOCEMISSIONPLACE"`
+	PlaceOfEmission      string `json:"PLACEOFEMISSION"`
+	ValidDate            string `json:"VALIDDATE"`
 }
 
 type bdcDocoscopyResponse struct {
@@ -237,6 +242,8 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 		Name:        raw.OfficialInfo.OfficialName,
 		BirthDate:   raw.OfficialInfo.OfficialBirthDate,
 		MothersName: raw.OfficialInfo.OfficialMotherName,
+		CPF:         raw.DocInfo.CPF,
+		RG:          raw.DocInfo.IdentificationNumber,
 	}
 	if raw.OfficialInfo.OfficialAge != "" {
 		if age, err := strconv.Atoi(raw.OfficialInfo.OfficialAge); err == nil {
@@ -244,9 +251,35 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 		}
 	}
 
+	docTypeStr := ""
+	docNumStr := raw.DocInfo.IdentificationNumber
+	if docMap, ok := raw.DocInfo.DocType.(map[string]any); ok {
+		if t, ok := docMap["TYPE"].(string); ok {
+			docTypeStr = t
+		}
+		if num, ok := docMap["CNHNUMBER"].(string); ok && num != "" {
+			docNumStr = num
+		} else if num, ok := docMap["IDENTIFICATIONNUMBER"].(string); ok && num != "" {
+			docNumStr = num
+		}
+	} else if t, ok := raw.DocInfo.DocType.(string); ok {
+		docTypeStr = t
+	}
+
+	docExtracted := domain.ExtractedDocument{
+		DocumentType:   docTypeStr,
+		DocumentNumber: docNumStr,
+		ExpeditionDate: raw.DocInfo.ExpeditionDate,
+		UF:             raw.DocInfo.IdentificationUF,
+		EmissionLocale: raw.DocInfo.DocEmissionPlace,
+		EmissionPlace:  raw.DocInfo.PlaceOfEmission,
+		ValidDate:      raw.DocInfo.ValidDate,
+	}
+
 	return &domain.DocoscopyResult{
 		TicketID:            raw.TicketID,
 		Extracted:           extracted,
+		DocumentExtracted:   docExtracted,
 		ForensicValidations: raw.ForensicValidations,
 	}, nil
 }

@@ -329,6 +329,7 @@ const docTemplate = `{
                     }
                 },
                 "audit": {},
+                "document": {},
                 "record": {}
             }
         },

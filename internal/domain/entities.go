@@ -46,15 +46,28 @@ type ExtractedRecord struct {
 	BirthDate   string
 	Age         int
 	MothersName string
+	CPF         string
+	RG          string
+}
+
+type ExtractedDocument struct {
+	DocumentType   string
+	DocumentNumber string
+	ExpeditionDate string
+	UF             string
+	EmissionLocale string
+	EmissionPlace  string
+	ValidDate      string
 }
 
 type IdentityResult struct {
-	DocumentValid    bool
-	BiometricMatch   bool
-	DocumentStatus   StageStatus
-	BiometricStatus  StageStatus
-	Extracted        ExtractedRecord
-	ForensicMessages []string
+	DocumentValid     bool
+	BiometricMatch    bool
+	DocumentStatus    StageStatus
+	BiometricStatus   StageStatus
+	Extracted         ExtractedRecord
+	DocumentExtracted ExtractedDocument
+	ForensicMessages  []string
 }
 
 type ImageQualityResult struct {
@@ -92,6 +105,7 @@ type VerificationResult struct {
 type DocoscopyResult struct {
 	TicketID            string
 	Extracted           ExtractedRecord
+	DocumentExtracted   ExtractedDocument
 	ForensicValidations map[string]any
 }
 

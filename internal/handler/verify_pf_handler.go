@@ -225,12 +225,30 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 
 	// Always map the extracted personal data (populated whenever documentoscopy ran)
 	record := &domain.Record{
+		CPF:         res.Identity.Extracted.CPF,
+		RG:          res.Identity.Extracted.RG,
 		Name:        res.Identity.Extracted.Name,
 		BirthDate:   res.Identity.Extracted.BirthDate,
 		MothersName: res.Identity.Extracted.MothersName,
 		Age:         res.Identity.Extracted.Age,
 	}
 	env.Data.Record = record
+
+	doc := &domain.Document{
+		DocumentType:   res.Identity.DocumentExtracted.DocumentType,
+		DocumentNumber: res.Identity.DocumentExtracted.DocumentNumber,
+		ExpeditionDate: res.Identity.DocumentExtracted.ExpeditionDate,
+		UF:             res.Identity.DocumentExtracted.UF,
+		EmissionLocale: res.Identity.DocumentExtracted.EmissionLocale,
+		EmissionPlace:  res.Identity.DocumentExtracted.EmissionPlace,
+		ValidDate:      res.Identity.DocumentExtracted.ValidDate,
+	}
+	// We only include the document if it has some values, but since it's pointers and omitempty
+	// we will always assign it and let json.Marshal handle empty strings, 
+	// or we can check if it's empty to avoid `{}`.
+	if doc.DocumentType != "" || doc.DocumentNumber != "" {
+		env.Data.Document = doc
+	}
 
 	return env
 }

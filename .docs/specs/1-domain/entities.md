@@ -74,6 +74,7 @@ The identity-verification stage.
   aggregation maps REFUSED→FAILED, SYSTEM_ERROR→ERROR, APPROVED→OK).
 - `biometricStatus` (StageStatus) — per biometrics outcome.
 - `extracted` (ExtractedRecord) — official data read from OfficialInfo.
+- `document_extracted` (ExtractedDocument) — document data read from DocInfo.
 - `forensicMessages` ([]string) — all ForensicValidations messages, surfaced to
   the client regardless of outcome (including OK+message notes).
 
@@ -83,9 +84,21 @@ Official data extracted from documentoscopy's OfficialInfo (carried to output).
 - `birth_date` (yyyy-mm-dd) ← OFFICIALBIRTHDATE
 - `age` (int) ← OFFICIALAGE
 - `mothers_name` ← OFFICIALMOTHERNAME
+- `cpf` ← DocInfo.CPF (when present)
+- `rg` ← DocInfo.IDENTIFICATIONNUMBER (when present)
 Note: the full client-facing output record (PF+PJ unified, with fields like
 gender, company_name, sponsorships) is a 2-api concern. PF fills PF fields; PJ
 fields come empty in the PF flow (unified contract — to model in 2-api).
+
+### ExtractedDocument
+Document-specific data extracted from DocInfo (carried to output).
+- `document_type` ← DocInfo.DOCTYPE
+- `document_number` ← DocInfo.DOCTYPE.CNHNUMBER or DocInfo.DOCTYPE.IDENTIFICATIONNUMBER
+- `expedition_date` ← DocInfo.EXPEDITIONDATE
+- `uf` ← DocInfo.IDENTIFICATIONUF
+- `emission_locale` ← DocInfo.DOCEMISSIONPLACE
+- `emission_place` ← DocInfo.PLACEOFEMISSION (when present)
+- `valid_date` ← DocInfo.VALIDDATE (when present)
 
 ### ImageQualityResult
 The BDC image-quality stage (paid, cheap) — one per image. Two endpoints:

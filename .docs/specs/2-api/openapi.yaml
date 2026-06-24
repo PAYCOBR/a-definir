@@ -214,11 +214,25 @@ components:
           type: object
           properties:
             record: { $ref: "#/components/schemas/Record" }
+            document: { $ref: "#/components/schemas/Document" }
             audit: { $ref: "#/components/schemas/AuditTrail" }
+    Document:
+      type: object
+      description: Document-specific data extracted from DocInfo. Present in successful PF flow.
+      properties:
+        document_type: { type: string }
+        document_number: { type: string }
+        expedition_date: { type: string }
+        uf: { type: string }
+        emission_locale: { type: string }
+        emission_place: { type: string }
+        valid_date: { type: string }
     Record:
       type: object
       description: Unified PF+PJ. PF fills PF fields; PJ fields empty in PF flow.
       properties:
+        cpf: { type: string }
+        rg: { type: string }
         name: { type: string }
         birth_date: { type: string, example: "1988-07-26" }
         gender: { type: string }

@@ -161,6 +161,7 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 
 	// Extract data
 	result.Identity.Extracted = docRes.Extracted
+	result.Identity.DocumentExtracted = docRes.DocumentExtracted
 
 	// Evaluate forensics
 	var buckets []domain.ForensicBucket

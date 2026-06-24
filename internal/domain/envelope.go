@@ -17,17 +17,30 @@ type EnvelopeData struct {
 	Analysis       any              `json:"analysis,omitempty"`
 	AnalysisResult []AnalysisResult `json:"analysis_result,omitempty"`
 	Record         any              `json:"record,omitempty"`
+	Document       any              `json:"document,omitempty"`
 	Audit          any              `json:"audit,omitempty"`
 }
 
+type Document struct {
+	DocumentType   string `json:"document_type,omitempty"`
+	DocumentNumber string `json:"document_number,omitempty"`
+	ExpeditionDate string `json:"expedition_date,omitempty"`
+	UF             string `json:"uf,omitempty"`
+	EmissionLocale string `json:"emission_locale,omitempty"`
+	EmissionPlace  string `json:"emission_place,omitempty"`
+	ValidDate      string `json:"valid_date,omitempty"`
+}
+
 type Record struct {
-	Name        string        `json:"name,omitempty"`
-	BirthDate   string        `json:"birth_date,omitempty"` // yyyy-mm-dd
-	Gender      string        `json:"gender,omitempty"`
-	MothersName string        `json:"mothers_name,omitempty"`
-	Age         int           `json:"age,omitempty"`
-	CompanyName string        `json:"company_name,omitempty"`
-	LegalName   string        `json:"legal_name,omitempty"`
+	CPF          string        `json:"cpf,omitempty"`
+	RG           string        `json:"rg,omitempty"`
+	Name         string        `json:"name,omitempty"`
+	BirthDate    string        `json:"birth_date,omitempty"` // yyyy-mm-dd
+	Gender       string        `json:"gender,omitempty"`
+	MothersName  string        `json:"mothers_name,omitempty"`
+	Age          int           `json:"age,omitempty"`
+	CompanyName  string        `json:"company_name,omitempty"`
+	LegalName    string        `json:"legal_name,omitempty"`
 	Sponsorships *Sponsorships `json:"sponsorships,omitempty"`
 }
 
