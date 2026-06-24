@@ -222,9 +222,10 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64,
 	if backBase64 != "" {
 		params = append(params, "DOC_IMG="+backBase64)
 	}
-	if cpf != "" {
-		params = append(params, "CPF="+cpf)
-	}
+	// TODO: Consider adding CPF back if needed for background check fallbacks
+	// if cpf != "" {
+	// 	params = append(params, "CPF="+cpf)
+	// }
 
 	payload := bdcDocoscopyRequest{
 		Parameters:          params,
