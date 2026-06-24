@@ -238,12 +238,48 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 		return nil, err
 	}
 
+	docTypeStr := ""
+	docNumStr := raw.DocInfo.IdentificationNumber
+	extName := raw.DocInfo.Name
+	extBirth := raw.DocInfo.BirthDate
+	extMother := raw.DocInfo.MotherName
+	extCPF := raw.DocInfo.CPF
+	extRG := raw.DocInfo.IdentificationNumber
+
+	if docMap, ok := raw.DocInfo.DocType.(map[string]any); ok {
+		if t, ok := docMap["TYPE"].(string); ok {
+			docTypeStr = t
+		}
+		if num, ok := docMap["CNHNUMBER"].(string); ok && num != "" {
+			docNumStr = num
+		} else if num, ok := docMap["IDENTIFICATIONNUMBER"].(string); ok && num != "" {
+			docNumStr = num
+			if extRG == "" {
+				extRG = num
+			}
+		}
+		if n, ok := docMap["NAME"].(string); ok && n != "" && extName == "" {
+			extName = n
+		}
+		if b, ok := docMap["BIRTHDATE"].(string); ok && b != "" && extBirth == "" {
+			extBirth = b
+		}
+		if m, ok := docMap["MOTHERNAME"].(string); ok && m != "" && extMother == "" {
+			extMother = m
+		}
+		if c, ok := docMap["CPF"].(string); ok && c != "" && extCPF == "" {
+			extCPF = c
+		}
+	} else if t, ok := raw.DocInfo.DocType.(string); ok {
+		docTypeStr = t
+	}
+
 	extracted := domain.ExtractedRecord{
-		Name:        raw.DocInfo.Name,
-		BirthDate:   raw.DocInfo.BirthDate,
-		MothersName: raw.DocInfo.MotherName,
-		CPF:         raw.DocInfo.CPF,
-		RG:          raw.DocInfo.IdentificationNumber,
+		Name:        extName,
+		BirthDate:   extBirth,
+		MothersName: extMother,
+		CPF:         extCPF,
+		RG:          extRG,
 	}
 	if raw.OfficialInfo.OfficialAge != "" {
 		if age, err := strconv.Atoi(raw.OfficialInfo.OfficialAge); err == nil {
@@ -253,20 +289,6 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 		}
 	}
 
-	docTypeStr := ""
-	docNumStr := raw.DocInfo.IdentificationNumber
-	if docMap, ok := raw.DocInfo.DocType.(map[string]any); ok {
-		if t, ok := docMap["TYPE"].(string); ok {
-			docTypeStr = t
-		}
-		if num, ok := docMap["CNHNUMBER"].(string); ok && num != "" {
-			docNumStr = num
-		} else if num, ok := docMap["IDENTIFICATIONNUMBER"].(string); ok && num != "" {
-			docNumStr = num
-		}
-	} else if t, ok := raw.DocInfo.DocType.(string); ok {
-		docTypeStr = t
-	}
 
 	docExtracted := domain.ExtractedDocument{
 		DocumentType:   docTypeStr,

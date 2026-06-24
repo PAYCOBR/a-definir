@@ -232,9 +232,7 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 		MotherName: res.Identity.Extracted.MothersName,
 		Age:        res.Identity.Extracted.Age,
 	}
-	if record.CPF != "" || record.RG != "" || record.Name != "" || record.BirthDate != "" || record.MotherName != "" || record.Age != 0 {
-		env.Data.Record = record
-	}
+	env.Data.Record = record
 
 	doc := &domain.Document{
 		DocumentType:   res.Identity.DocumentExtracted.DocumentType,
