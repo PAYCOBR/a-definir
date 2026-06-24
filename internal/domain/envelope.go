@@ -14,21 +14,21 @@ type Envelope struct {
 }
 
 type EnvelopeData struct {
-	Record   any `json:"record,omitempty"`
-	Audit    any `json:"audit,omitempty"`
-	Analysis any `json:"analysis,omitempty"`
+	Analysis       any              `json:"analysis,omitempty"`
+	AnalysisResult []AnalysisResult `json:"analysis_result,omitempty"`
+	Record         any              `json:"record,omitempty"`
+	Audit          any              `json:"audit,omitempty"`
 }
 
 type Record struct {
-	Name           string           `json:"name,omitempty"`
-	BirthDate      string           `json:"birth_date,omitempty"` // yyyy-mm-dd
-	Gender         string           `json:"gender,omitempty"`
-	MothersName    string           `json:"mothers_name,omitempty"`
-	Age            int              `json:"age,omitempty"`
-	CompanyName    string           `json:"company_name,omitempty"`
-	LegalName      string           `json:"legal_name,omitempty"`
-	Sponsorships   *Sponsorships    `json:"sponsorships,omitempty"`
-	AnalysisResult []AnalysisResult `json:"analysis_result"`
+	Name        string        `json:"name,omitempty"`
+	BirthDate   string        `json:"birth_date,omitempty"` // yyyy-mm-dd
+	Gender      string        `json:"gender,omitempty"`
+	MothersName string        `json:"mothers_name,omitempty"`
+	Age         int           `json:"age,omitempty"`
+	CompanyName string        `json:"company_name,omitempty"`
+	LegalName   string        `json:"legal_name,omitempty"`
+	Sponsorships *Sponsorships `json:"sponsorships,omitempty"`
 }
 
 type Sponsorships struct {

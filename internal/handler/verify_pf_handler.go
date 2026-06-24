@@ -185,46 +185,51 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 		Status:  domain.EnvelopeStatusSuccess,
 		Message: "[DA-0001] Approved",
 		Data: domain.EnvelopeData{
-			Audit: &res.Audit,
+			Analysis: "DA-0001",
+			Audit:    &res.Audit,
 		},
 	}
 
 	if res.Overall == domain.StatusError {
 		env.Status = domain.EnvelopeStatusError
 		env.Message = "[DA-0003] System Error"
+		env.Data.Analysis = "DA-0003"
 		return env
 	}
 
 	if res.Overall != domain.StatusOK {
-		env.Status = domain.EnvelopeStatusError // all rejections/failures map to error
-		env.Message = "[DA-0002] Rejected"      // Fallback rejection message
-		// Detailed codes could be mapped from individual failures.
-		// Ex: If res.Compliance.Status == FAILED -> DA-0017
+		env.Status = domain.EnvelopeStatusError
+		env.Message = "[DA-0002] Rejected"
+		env.Data.Analysis = "DA-0002"
+
 		if res.Compliance.Status == domain.StatusFailed {
 			env.Message = "[DA-0017] Political exposure detected"
+			env.Data.Analysis = "DA-0017"
 		} else if res.Overall == domain.StatusValidationError && len(res.Identity.ForensicMessages) > 0 {
 			env.Message = "[DA-0045] Local image validation failed"
+			env.Data.Analysis = "DA-0045"
 		} else if res.Identity.DocumentStatus == domain.StatusValidationError {
 			env.Message = "[DA-0012] Document image validation did not pass"
+			env.Data.Analysis = "DA-0012"
 		}
 	}
 
-	// Always map the extracted data even if rejected (so long as it was extracted)
+	// Forensic messages → data.analysis_result (top-level, not inside record)
+	if res.Overall == domain.StatusValidationError && len(res.Identity.ForensicMessages) > 0 {
+		for _, msg := range res.Identity.ForensicMessages {
+			env.Data.AnalysisResult = append(env.Data.AnalysisResult, domain.AnalysisResult{
+				Description: msg,
+			})
+		}
+	}
+
+	// Always map the extracted personal data (populated whenever documentoscopy ran)
 	record := &domain.Record{
 		Name:        res.Identity.Extracted.Name,
 		BirthDate:   res.Identity.Extracted.BirthDate,
 		MothersName: res.Identity.Extracted.MothersName,
 		Age:         res.Identity.Extracted.Age,
 	}
-
-	if res.Overall == domain.StatusValidationError && len(res.Identity.ForensicMessages) > 0 {
-		for _, msg := range res.Identity.ForensicMessages {
-			record.AnalysisResult = append(record.AnalysisResult, domain.AnalysisResult{
-				Description: msg,
-			})
-		}
-	}
-
 	env.Data.Record = record
 
 	return env

@@ -41,12 +41,13 @@ root structure, filling only the fields that have information (ADR 0016).
   "status": "success | error",
   "message": "[DA-xxxx] ...",
   "data": {
+    "analysis": "DA-xxxx",
+    "analysis_result": [{ "code": "DA-xxxx", "description": "..." }],
     "record": {
       "name": "", "birth_date": "", "gender": "", "mothers_name": "",
       "age": 0,
       "company_name": "", "legal_name": "",
-      "sponsorships": { "name": "", "tax_id": "CPF|CNPJ", "tax_id_number": "" },
-      "analysis_result": [ { "code": 0, "description": "" } ]
+      "sponsorships": { "name": "", "tax_id": "CPF|CNPJ", "tax_id_number": "" }
     },
     "audit": {
       "biometry_id": "",
@@ -65,12 +66,20 @@ Field rules:
   validation outcomes are "success" at the envelope level; the verdict is in the
   message and analysis_result. (See "status vs verdict" below.)
 - `message` — a DA-xxxx coded message (1-domain/message-codes.md).
+- `analysis` — always present; the DA code string that summarizes the pipeline
+  outcome (e.g. `"DA-0001"` Approved, `"DA-0002"` Rejected, `"DA-0017"`
+  Political exposure, `"DA-0045"` Local validation failed). Present even when
+  BDC was not called (curto-circuito before stage 3). Follows the same DA code
+  space as `message` (ADR 0033).
+- `analysis_result[]` — at the `data` level (NOT inside `record`). Per-signal
+  entries: a DA code + description. Entries WITHOUT a code (e.g.
+  validation_Feedback messages from poorImage) carry only the description (omit
+  the code field) — see message-codes.md. `omitempty`: absent when no signals.
 - `record` — unified PF+PJ contract: PF fills PF fields (name, birth_date,
   gender, mothers_name, age from documentoscopy OfficialInfo); PJ fields
   (company_name, legal_name, sponsorships) come empty in the PF flow.
-- `analysis_result[]` — per-signal entries: a DA code + description. Entries
-  WITHOUT a code (e.g. validation_Feedback messages from poorImage) carry only
-  the description (omit the code field) — see message-codes.md.
+  `record` does NOT contain `analysis_result` — those signals live at the
+  `data` level (ADR 0033).
 
 ### status vs verdict (important)
 `status` is about whether the SERVICE worked, not whether the subject passed:

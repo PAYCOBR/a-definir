@@ -293,6 +293,17 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "domain.AnalysisResult": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Envelope": {
             "type": "object",
             "properties": {
@@ -311,6 +322,12 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "analysis": {},
+                "analysis_result": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.AnalysisResult"
+                    }
+                },
                 "audit": {},
                 "record": {}
             }

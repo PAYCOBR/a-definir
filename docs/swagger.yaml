@@ -1,4 +1,11 @@
 definitions:
+  domain.AnalysisResult:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+    type: object
   domain.Envelope:
     properties:
       data:
@@ -11,6 +18,10 @@ definitions:
   domain.EnvelopeData:
     properties:
       analysis: {}
+      analysis_result:
+        items:
+          $ref: '#/definitions/domain.AnalysisResult'
+        type: array
       audit: {}
       record: {}
     type: object
