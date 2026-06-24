@@ -58,11 +58,11 @@ type IdentityResult struct {
 }
 
 type ImageQualityResult struct {
-	ImageIsBig      bool
-	OverSizedImage  bool
-	DownSizedImage  bool
-	PoorImage       bool
-	ContainsFace    bool
+	ImageIsBig     bool
+	OverSizedImage bool
+	DownSizedImage bool
+	PoorImage      bool
+	ContainsFace   bool
 	// Deprecated: BDC frequently returns false positives. Do not use for validation.
 	ImageDistanceOk bool
 	ResultCode      int

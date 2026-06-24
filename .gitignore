@@ -37,3 +37,4 @@ mempalace.yaml
 perf.data
 *.swg
 *.db
+.tmp/

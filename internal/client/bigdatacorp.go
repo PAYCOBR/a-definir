@@ -442,7 +442,8 @@ func (c *BDCClient) Empresas(ctx context.Context, document string, datasets []st
 				PeopleOwnersKycData:  make(map[string]domain.EmpresasKycData),
 			}
 			for k, v := range res.OwnersKyc {
-				if k == "ActiveOwners" {
+				switch k {
+				case "ActiveOwners":
 					if list, ok := v.([]any); ok {
 						for _, item := range list {
 							if str, ok := item.(string); ok {
@@ -450,7 +451,7 @@ func (c *BDCClient) Empresas(ctx context.Context, document string, datasets []st
 							}
 						}
 					}
-				} else if k == "CompanyOwnersKycData" {
+				case "CompanyOwnersKycData":
 					if companyMap, ok := v.(map[string]any); ok {
 						for doc, data := range companyMap {
 							bytes, _ := json.Marshal(data)
@@ -460,7 +461,7 @@ func (c *BDCClient) Empresas(ctx context.Context, document string, datasets []st
 							}
 						}
 					}
-				} else if k == "PeopleOwnersKycData" {
+				case "PeopleOwnersKycData":
 					if peopleMap, ok := v.(map[string]any); ok {
 						for doc, data := range peopleMap {
 							bytes, _ := json.Marshal(data)

@@ -28,7 +28,7 @@ func main() {
 	// Add the same data payload printing block as in bigdatacorp client
 	url := cfg.BDCPluginURL + "/qualidadedeimagem/documento"
 	fmt.Printf("Testing ImageQuality at %s...\n", url)
-	
+
 	// We will call the client directly which prints raw json if we edit it
 	res, ticket, err := bdcClient.ImageQuality(context.Background(), false, base64Str)
 	if err != nil {
