@@ -204,22 +204,28 @@ type bdcDocoscopyResponse struct {
 }
 
 type bdcDocoscopyRequest struct {
-	Front               string `json:"front"`
-	Back                string `json:"back"`
-	ForensicValidations bool   `json:"ForensicValidations"`
+	Parameters []string `json:"Parameters"`
 }
 
 func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
-	url := c.cfg.BDCAppURL + "/verifyid"
+	url := c.cfg.BDCAppURL + "/bigid/documentoscopia/checar"
+	
+	params := []string{"DOC_IMG=" + frontBase64}
+	if backBase64 != "" {
+		params = append(params, "DOC_IMG_BACK=" + backBase64)
+	}
+
 	payload := bdcDocoscopyRequest{
-		Front:               frontBase64,
-		Back:                backBase64,
-		ForensicValidations: true,
+		Parameters: params,
 	}
 
 	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(resBytes) == 0 {
+		return nil, fmt.Errorf("empty JSON response from BigDataCorp Documentoscopy")
 	}
 
 	var raw bdcDocoscopyResponse
@@ -256,20 +262,25 @@ type bdcFaceMatchResponse struct {
 }
 
 type bdcFaceMatchRequest struct {
-	Base  string `json:"base"`
-	Match string `json:"match"`
+	Parameters []string `json:"Parameters"`
 }
 
 func (c *BDCClient) FaceMatch(ctx context.Context, baseBase64, matchBase64 string) (*domain.BiometricResult, string, error) {
-	url := c.cfg.BDCAppURL + "/facematch"
+	url := c.cfg.BDCAppURL + "/bigid/biometria/facial/checar"
 	payload := bdcFaceMatchRequest{
-		Base:  baseBase64,
-		Match: matchBase64,
+		Parameters: []string{
+			"BASE_FACE_IMG=" + baseBase64,
+			"MATCH_IMG=" + matchBase64,
+		},
 	}
 
 	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
 	if err != nil {
 		return nil, "", err
+	}
+
+	if len(resBytes) == 0 {
+		return nil, "", fmt.Errorf("empty JSON response from BigDataCorp FaceMatch")
 	}
 
 	var raw bdcFaceMatchResponse
