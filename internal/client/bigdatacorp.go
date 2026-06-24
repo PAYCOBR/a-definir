@@ -258,6 +258,7 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 				extRG = num
 			}
 		}
+		// Fallbacks with ALL CAPS keys
 		if n, ok := docMap["NAME"].(string); ok && n != "" && extName == "" {
 			extName = n
 		}
@@ -270,8 +271,32 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 		if c, ok := docMap["CPF"].(string); ok && c != "" && extCPF == "" {
 			extCPF = c
 		}
+		// Fallbacks with PascalCase keys just in case
+		if n, ok := docMap["Name"].(string); ok && n != "" && extName == "" {
+			extName = n
+		}
+		if b, ok := docMap["BirthDate"].(string); ok && b != "" && extBirth == "" {
+			extBirth = b
+		}
+		if m, ok := docMap["MotherName"].(string); ok && m != "" && extMother == "" {
+			extMother = m
+		}
+		if c, ok := docMap["Cpf"].(string); ok && c != "" && extCPF == "" {
+			extCPF = c
+		}
 	} else if t, ok := raw.DocInfo.DocType.(string); ok {
 		docTypeStr = t
+	}
+
+	// Ultimate fallback to OfficialInfo (government data)
+	if extName == "" && raw.OfficialInfo.OfficialName != "" {
+		extName = raw.OfficialInfo.OfficialName
+	}
+	if extBirth == "" && raw.OfficialInfo.OfficialBirthDate != "" {
+		extBirth = raw.OfficialInfo.OfficialBirthDate
+	}
+	if extMother == "" && raw.OfficialInfo.OfficialMotherName != "" {
+		extMother = raw.OfficialInfo.OfficialMotherName
 	}
 
 	extracted := domain.ExtractedRecord{
@@ -288,7 +313,6 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 			telemetry.FromContext(ctx).Warn("Failed to parse OfficialAge", "age_str", raw.OfficialInfo.OfficialAge, "error", err.Error())
 		}
 	}
-
 
 	docExtracted := domain.ExtractedDocument{
 		DocumentType:   docTypeStr,
