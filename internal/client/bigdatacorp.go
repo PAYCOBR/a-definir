@@ -127,21 +127,17 @@ func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any)
 }
 
 // ImageQuality
-type bdcImageQualityWrapper struct {
-	Result []struct {
-		ImageQuality struct {
-			TicketID           string   `json:"ticketId"`
-			ResultCode         int      `json:"resultCode"`
-			ResultMessage      string   `json:"resultMessage"`
-			ImageIsBig         bool     `json:"imageIsBig"`
-			OverSizedImage     bool     `json:"overSizedImage"`
-			DownSizedImage     bool     `json:"downSizedImage"`
-			PoorImage          bool     `json:"poorImage"`
-			ContainsFace       bool     `json:"containsFace"`
-			ImageDistanceOk    bool     `json:"imageDistanceOk"`
-			ValidationFeedback []string `json:"validation_Feedback"`
-		} `json:"ImageQuality"`
-	} `json:"Result"`
+type bdcImageQualityResponse struct {
+	TicketID           string   `json:"ticketId"`
+	ResultCode         int      `json:"resultCode"`
+	ResultMessage      string   `json:"resultMessage"`
+	ImageIsBig         bool     `json:"imageIsBig"`
+	OverSizedImage     bool     `json:"overSizedImage"`
+	DownSizedImage     bool     `json:"downSizedImage"`
+	PoorImage          bool     `json:"poorImage"`
+	ContainsFace       bool     `json:"containsFace"`
+	ImageDistanceOk    bool     `json:"imageDistanceOk"`
+	ValidationFeedback []string `json:"validation_Feedback"`
 }
 
 func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string) (*domain.ImageQualityResult, string, error) {
@@ -158,16 +154,10 @@ func (c *BDCClient) ImageQuality(ctx context.Context, isFace bool, base64 string
 		return nil, "", err
 	}
 
-	var wrapper bdcImageQualityWrapper
-	if err := json.Unmarshal(resBytes, &wrapper); err != nil {
+	var raw bdcImageQualityResponse
+	if err := json.Unmarshal(resBytes, &raw); err != nil {
 		return nil, "", err
 	}
-
-	if len(wrapper.Result) == 0 {
-		return nil, "", fmt.Errorf("BDC empty Result array")
-	}
-
-	raw := wrapper.Result[0].ImageQuality
 
 	status := domain.StatusOK
 	if raw.ResultCode != expectedCode {
