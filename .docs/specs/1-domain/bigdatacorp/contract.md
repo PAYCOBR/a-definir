@@ -180,3 +180,24 @@ without internal error (same rule as KYC — ADR 0008/0009).
 `Evidences` is empty for this dataset — no evidence id to capture.
 The `QueryId` is shared with the whole `/pessoas` call (same `kyc_id` in the
 audit trail covers both datasets).
+
+## Integration Errors (HTTP 4xx/5xx and 200)
+
+When BigDataCorp returns an HTTP 4xx or 5xx, or sometimes inconsistently on an HTTP 200 OK, the JSON body may contain a specific negative error code that indicates an integration failure (e.g. token expired, request limit reached).
+
+Common BDC Error Codes (negative integers):
+- `-111` / `-401` / `-1000` / `-1200`: Access denied / Authentication failure
+- `-120`: Error loading domain/group configurations
+- `-320`: This TicketId has reached the request limit
+- `-321` / `-1701`: Invalid API name or empty body
+
+The client layer must ALWAYS parse the response body, even on HTTP 200, to look for these negative codes. The payload can come in a nested structure (like `/pessoas` or `/empresas`):
+```json
+{
+  "QueryId": "...",
+  "Status": {
+    "login": [{"Code": -111, "Message": "INVALID ACCESS TOKEN..."}]
+  }
+}
+```
+Or it may come as a flat JSON depending on the endpoint. The client will attempt to extract `Code` and `Message` and enrich the `UpstreamError`.

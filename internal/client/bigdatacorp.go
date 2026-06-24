@@ -23,11 +23,16 @@ type BDCClient struct {
 }
 
 type UpstreamError struct {
-	Provider   string
-	StatusCode int
+	Provider        string
+	StatusCode      int
+	ProviderCode    int
+	ProviderMessage string
 }
 
 func (e *UpstreamError) Error() string {
+	if e.ProviderCode != 0 {
+		return fmt.Sprintf("%s HTTP error: %d (Code: %d, Message: %s)", e.Provider, e.StatusCode, e.ProviderCode, e.ProviderMessage)
+	}
 	return fmt.Sprintf("%s HTTP error: %d", e.Provider, e.StatusCode)
 }
 
@@ -75,11 +80,50 @@ func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
-		return nil, &UpstreamError{Provider: "BDC", StatusCode: resp.StatusCode}
+	resBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
 	}
 
-	return io.ReadAll(resp.Body)
+	var providerCode int
+	var providerMsg string
+
+	var bdcErr struct {
+		Code    int    `json:"Code"`
+		Message string `json:"Message"`
+		Status  map[string][]struct {
+			Code    int    `json:"Code"`
+			Message string `json:"Message"`
+		} `json:"Status"`
+	}
+
+	if err := json.Unmarshal(resBytes, &bdcErr); err == nil {
+		if bdcErr.Code < 0 {
+			providerCode = bdcErr.Code
+			providerMsg = bdcErr.Message
+		} else {
+			for _, statuses := range bdcErr.Status {
+				if len(statuses) > 0 && statuses[0].Code < 0 {
+					providerCode = statuses[0].Code
+					providerMsg = statuses[0].Message
+					break
+				}
+			}
+		}
+	}
+
+	if resp.StatusCode >= 400 || providerCode < 0 {
+		upstreamErr := &UpstreamError{
+			Provider:        "BDC",
+			StatusCode:      resp.StatusCode,
+			ProviderCode:    providerCode,
+			ProviderMessage: providerMsg,
+		}
+
+		return nil, upstreamErr
+	}
+
+	return resBytes, nil
 }
 
 // ImageQuality
@@ -317,17 +361,14 @@ func (c *BDCClient) KYC(ctx context.Context, document string, datasets []string)
 
 // Empresas (PJ)
 type bdcEmpresasResponse struct {
-	QueryId              string                        `json:"QueryId"`
-	BasicData            *domain.EmpresasBasicData     `json:"BasicData"`
-	CurrentRelationships []domain.EmpresasRelationship `json:"CurrentRelationships"`
-	KycData              *domain.EmpresasKycData       `json:"KycData"`
-	OwnersKyc            *struct {
-		ActiveOwners map[string]domain.EmpresasKycData `json:"ActiveOwners"`
-	} `json:"OwnersKyc"`
-	EconomicGroupKyc *struct {
-		Companies []domain.EconomicGroupItem `json:"EconomicGroupCompaniesKycData"`
-		People    []domain.EconomicGroupItem `json:"EconomicGroupPeopleKycData"`
-	} `json:"EconomicGroupKyc"`
+	QueryId string `json:"QueryId"`
+	Result  []struct {
+		BasicData            *domain.EmpresasBasicData     `json:"BasicData"`
+		CurrentRelationships []domain.EmpresasRelationship `json:"CurrentRelationships"`
+		KycData              *domain.EmpresasKycData       `json:"KycData"`
+		OwnersKyc            map[string]any                `json:"OwnersKycData"`
+		EconomicGroupKycData *domain.EconomicGroupKycData  `json:"EconomicGroupKycData"`
+	} `json:"Result"`
 	Status map[string][]struct {
 		Code    int    `json:"Code"`
 		Message string `json:"Message"`
@@ -366,12 +407,55 @@ func (c *BDCClient) Empresas(ctx context.Context, document string, datasets []st
 		}
 	}
 
-	return &domain.BDCEmpresasResult{
-		QueryId:              raw.QueryId,
-		BasicData:            raw.BasicData,
-		CurrentRelationships: raw.CurrentRelationships,
-		KycData:              raw.KycData,
-		OwnersKyc:            raw.OwnersKyc,
-		EconomicGroupKyc:     raw.EconomicGroupKyc,
-	}, nil
+	var result domain.BDCEmpresasResult
+	result.QueryId = raw.QueryId
+
+	if len(raw.Result) > 0 {
+		res := raw.Result[0]
+		result.BasicData = res.BasicData
+		result.CurrentRelationships = res.CurrentRelationships
+		result.KycData = res.KycData
+		result.EconomicGroupKyc = res.EconomicGroupKycData
+
+		if res.OwnersKyc != nil {
+			owners := &domain.EmpresasOwnersKyc{
+				CompanyOwnersKycData: make(map[string]domain.EmpresasKycData),
+				PeopleOwnersKycData:  make(map[string]domain.EmpresasKycData),
+			}
+			for k, v := range res.OwnersKyc {
+				if k == "ActiveOwners" {
+					if list, ok := v.([]any); ok {
+						for _, item := range list {
+							if str, ok := item.(string); ok {
+								owners.ActiveOwners = append(owners.ActiveOwners, str)
+							}
+						}
+					}
+				} else if k == "CompanyOwnersKycData" {
+					if companyMap, ok := v.(map[string]any); ok {
+						for doc, data := range companyMap {
+							bytes, _ := json.Marshal(data)
+							var kycData domain.EmpresasKycData
+							if err := json.Unmarshal(bytes, &kycData); err == nil {
+								owners.CompanyOwnersKycData[doc] = kycData
+							}
+						}
+					}
+				} else if k == "PeopleOwnersKycData" {
+					if peopleMap, ok := v.(map[string]any); ok {
+						for doc, data := range peopleMap {
+							bytes, _ := json.Marshal(data)
+							var kycData domain.EmpresasKycData
+							if err := json.Unmarshal(bytes, &kycData); err == nil {
+								owners.PeopleOwnersKycData[doc] = kycData
+							}
+						}
+					}
+				}
+			}
+			result.OwnersKyc = owners
+		}
+	}
+
+	return &result, nil
 }

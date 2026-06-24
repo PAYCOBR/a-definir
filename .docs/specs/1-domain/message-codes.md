@@ -82,7 +82,13 @@ reference tables.
 - `DA-0034` RESERVED — Capital incompatibility com CNAE → MEDIUM
 
 ### Integration Errors
-- `DA-0035` Provider data missing: basic_data or TaxIdStatus not returned by provider
+These errors are returned when an external integration fails. The raw provider error (e.g., HTTP code, raw message) MUST NOT be exposed to the client. The exact user-facing message below MUST be returned in the `message` field, and the detailed error must be restricted to internal logs.
+
+- `DA-0035` Provider data missing (basic_data or TaxIdStatus not returned by provider)
+- `DA-0041` Provider Authentication Error (BDC codes -111, -401, -1000, -1200)
+- `DA-0042` Provider Configuration Error (BDC code -120)
+- `DA-0043` Provider Request Limit Reached (BDC code -320)
+- `DA-0044` Provider Invalid Request (BDC codes -321, -1701)
 
 ## Image Validation Fallbacks
 These codes are used when the provider flags an image issue but `validation_Feedback` is empty:

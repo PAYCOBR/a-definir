@@ -84,6 +84,11 @@ The domain imports none of the other layers.
 - **Stdlib-first**: net/http and encoding/json from the stdlib. External
   dependency only when justified (e.g., errgroup, which is semi-official). No
   heavy web frameworks unless the spec requires it.
+- **External API Schemas**: When integrating external data APIs, DO NOT blindly
+  trust documentation for complex JSON nodes. Write a scratch script (e.g. in
+  `scripts/verify_api/`) to capture the raw JSON and guarantee that your Go
+  structs match the payload (e.g. arrays vs maps with dynamic keys) before
+  finalizing the client.
 
 ## Step 5 — Ensure the module is complete
 - `go.mod` present with all dependencies declared.

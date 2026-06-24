@@ -40,7 +40,7 @@ func Load() (*Config, error) {
 	_ = godotenv.Load() // silently load .env if it exists
 
 	c := &Config{
-		ExternalCallTimeout:    getEnvDuration("EXTERNAL_CALL_TIMEOUT", 10*time.Second),
+		ExternalCallTimeout:    getEnvDuration("EXTERNAL_CALL_TIMEOUT", 30*time.Second),
 		DocQualitySuccessCode:  getEnvInt("BDC_DOC_QUALITY_SUCCESS_CODE", 61),
 		FaceQualitySuccessCode: getEnvInt("BDC_FACE_QUALITY_SUCCESS_CODE", 62),
 		DocoscopySuccessCode:   getEnvInt("BDC_DOC_SUCCESS_CODE", 70),

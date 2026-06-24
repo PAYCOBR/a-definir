@@ -96,17 +96,25 @@ func EvaluatePJSignals(bdc *BDCEmpresasResult, cnaeRepo CNAERepository) (PJAnaly
 
 	// Stage 3: Owners KYC
 	if bdc.OwnersKyc != nil {
-		for doc, data := range bdc.OwnersKyc.ActiveOwners {
-			name := nameMap[doc]
-			if data.IsCurrentlyPEP {
-				signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0021", Description: "Active owner is PEP", Subject: &SignalSubject{TaxID: doc, Name: name}})
-			}
-			for _, s := range data.SanctionsHistory {
-				if s.MatchRate >= 95 {
-					signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0022", Description: "Active owner has active sanction", Subject: &SignalSubject{TaxID: doc, Name: name}})
-					break
+		checkOwnerGroup := func(group map[string]EmpresasKycData) {
+			for doc, data := range group {
+				name := nameMap[doc]
+				if data.IsCurrentlyPEP {
+					signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0021", Description: "Active owner is PEP", Subject: &SignalSubject{TaxID: doc, Name: name}})
+				}
+				for _, s := range data.SanctionsHistory {
+					if s.MatchRate >= 95 {
+						signals = append(signals, PJSignal{Level: RiskLevelCritical, Code: "DA-0022", Description: "Active owner has active sanction", Subject: &SignalSubject{TaxID: doc, Name: name}})
+						break
+					}
 				}
 			}
+		}
+		if bdc.OwnersKyc.CompanyOwnersKycData != nil {
+			checkOwnerGroup(bdc.OwnersKyc.CompanyOwnersKycData)
+		}
+		if bdc.OwnersKyc.PeopleOwnersKycData != nil {
+			checkOwnerGroup(bdc.OwnersKyc.PeopleOwnersKycData)
 		}
 	}
 
@@ -181,7 +189,7 @@ func ExtractPJRecord(bdc *BDCEmpresasResult) PJRecord {
 	}
 
 	if bdc.OwnersKyc != nil {
-		for doc := range bdc.OwnersKyc.ActiveOwners {
+		for _, doc := range bdc.OwnersKyc.ActiveOwners {
 			if !seen[doc] {
 				rec.ActiveMembers = append(rec.ActiveMembers, PJActiveMember{
 					TaxID: doc,

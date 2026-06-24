@@ -114,11 +114,18 @@ type BDCEmpresasResult struct {
 	BasicData            *EmpresasBasicData
 	CurrentRelationships []EmpresasRelationship
 	KycData              *EmpresasKycData
-	OwnersKyc            *struct {
-		ActiveOwners map[string]EmpresasKycData `json:"ActiveOwners"`
-	}
-	EconomicGroupKyc *struct {
-		Companies []EconomicGroupItem `json:"EconomicGroupCompaniesKycData"`
-		People    []EconomicGroupItem `json:"EconomicGroupPeopleKycData"`
-	}
+	OwnersKyc            *EmpresasOwnersKyc
+	EconomicGroupKyc     *EconomicGroupKycData
+}
+
+type EmpresasOwnersKyc struct {
+	ActiveOwners         []string                   `json:"ActiveOwners"`
+	InactiveOwners       []string                   `json:"InactiveOwners"`
+	CompanyOwnersKycData map[string]EmpresasKycData `json:"CompanyOwnersKycData"`
+	PeopleOwnersKycData  map[string]EmpresasKycData `json:"PeopleOwnersKycData"`
+}
+
+type EconomicGroupKycData struct {
+	Companies []EconomicGroupItem
+	People    []EconomicGroupItem
 }

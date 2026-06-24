@@ -76,19 +76,39 @@ func (h *VerifyPJHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		logger.Error("PJ Verification pipeline failed with system error", "error", err.Error())
 
 		if errors.Is(err, domain.ErrMissingBasicData) {
-			writeError(w, http.StatusBadGateway, "DA-0035", err.Error())
+			writeError(w, http.StatusBadGateway, "DA-0035", "Provider data missing")
 			return
 		}
 
 		status := http.StatusInternalServerError
+		code := "DA-0003"
+		clientMsg := "Internal System Error"
 		var upstreamErr *client.UpstreamError
 		if errors.Is(err, context.DeadlineExceeded) {
 			status = http.StatusGatewayTimeout
 		} else if errors.As(err, &upstreamErr) {
 			status = http.StatusBadGateway
+			switch upstreamErr.ProviderCode {
+			case -111, -401, -1000, -1200:
+				code = "DA-0041"
+				status = http.StatusInternalServerError
+				clientMsg = "Provider Authentication Error"
+			case -120:
+				code = "DA-0042"
+				status = http.StatusInternalServerError
+				clientMsg = "Provider Configuration Error"
+			case -320:
+				code = "DA-0043"
+				status = http.StatusInternalServerError
+				clientMsg = "Provider Request Limit Reached"
+			case -321, -1701:
+				code = "DA-0044"
+				status = http.StatusInternalServerError
+				clientMsg = "Provider Invalid Request"
+			}
 		}
 
-		writeError(w, status, "DA-0003", "System Error: "+err.Error())
+		writeError(w, status, code, clientMsg)
 		return
 	}
 
