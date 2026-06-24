@@ -221,15 +221,16 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 
 func (u *VerifyPFUsecase) resolveImage(ctx context.Context, img domain.ImageSource, side string) (string, []string, error) {
 	var imgBytes []byte
-	if img.Kind == domain.KindFile {
+	switch img.Kind {
+	case domain.KindFile:
 		imgBytes = img.Bytes
-	} else if img.Kind == domain.KindS3URL {
+	case domain.KindS3URL:
 		fetched, err := u.s3Client.FetchImage(ctx, img.S3URL)
 		if err != nil {
 			return "", nil, err
 		}
 		imgBytes = fetched.Bytes
-	} else {
+	default:
 		return "", nil, errors.New("unknown image source kind")
 	}
 

@@ -239,9 +239,9 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 	}
 
 	extracted := domain.ExtractedRecord{
-		Name:        raw.OfficialInfo.OfficialName,
-		BirthDate:   raw.OfficialInfo.OfficialBirthDate,
-		MothersName: raw.OfficialInfo.OfficialMotherName,
+		Name:        raw.DocInfo.Name,
+		BirthDate:   raw.DocInfo.BirthDate,
+		MothersName: raw.DocInfo.MotherName,
 		CPF:         raw.DocInfo.CPF,
 		RG:          raw.DocInfo.IdentificationNumber,
 	}

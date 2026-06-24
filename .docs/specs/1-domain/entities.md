@@ -80,10 +80,10 @@ The identity-verification stage.
 
 ### ExtractedRecord
 Official data extracted from documentoscopy's OfficialInfo (carried to output).
-- `name` (capitalized) ← OFFICIALNAME
-- `birth_date` (yyyy-mm-dd) ← OFFICIALBIRTHDATE
-- `age` (int) ← OFFICIALAGE
-- `mothers_name` ← OFFICIALMOTHERNAME
+- `name` (capitalized) ← DocInfo.NAME
+- `birth_date` (dd/mm/yyyy) ← DocInfo.BIRTHDATE
+- `age` (int) ← OFFICIALAGE (when OfficialInfo is present)
+- `mothers_name` ← DocInfo.MOTHERNAME
 - `cpf` ← DocInfo.CPF (when present)
 - `rg` ← DocInfo.IDENTIFICATIONNUMBER (when present)
 Note: the full client-facing output record (PF+PJ unified, with fields like

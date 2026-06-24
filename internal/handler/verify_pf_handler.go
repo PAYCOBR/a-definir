@@ -244,7 +244,7 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 		ValidDate:      res.Identity.DocumentExtracted.ValidDate,
 	}
 	// We only include the document if it has some values, but since it's pointers and omitempty
-	// we will always assign it and let json.Marshal handle empty strings, 
+	// we will always assign it and let json.Marshal handle empty strings,
 	// or we can check if it's empty to avoid `{}`.
 	if doc.DocumentType != "" || doc.DocumentNumber != "" {
 		env.Data.Document = doc

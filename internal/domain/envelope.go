@@ -35,7 +35,7 @@ type Record struct {
 	CPF          string        `json:"cpf,omitempty"`
 	RG           string        `json:"rg,omitempty"`
 	Name         string        `json:"name,omitempty"`
-	BirthDate    string        `json:"birth_date,omitempty"` // yyyy-mm-dd
+	BirthDate    string        `json:"birth_date,omitempty"` // dd/mm/yyyy
 	Gender       string        `json:"gender,omitempty"`
 	MothersName  string        `json:"mothers_name,omitempty"`
 	Age          int           `json:"age,omitempty"`

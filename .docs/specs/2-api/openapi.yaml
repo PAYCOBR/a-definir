@@ -234,7 +234,7 @@ components:
         cpf: { type: string }
         rg: { type: string }
         name: { type: string }
-        birth_date: { type: string, example: "1988-07-26" }
+        birth_date: { type: string, example: "26/07/1988" }
         gender: { type: string }
         mothers_name: { type: string }
         age: { type: integer }
