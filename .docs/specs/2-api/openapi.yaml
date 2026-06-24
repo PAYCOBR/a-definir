@@ -236,7 +236,7 @@ components:
         name: { type: string }
         birth_date: { type: string, example: "26/07/1988" }
         gender: { type: string }
-        mothers_name: { type: string }
+        mother_name: { type: string }
         age: { type: integer }
         company_name: { type: string }
         legal_name: { type: string }

@@ -225,14 +225,16 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 
 	// Always map the extracted personal data (populated whenever documentoscopy ran)
 	record := &domain.Record{
-		CPF:         res.Identity.Extracted.CPF,
-		RG:          res.Identity.Extracted.RG,
-		Name:        res.Identity.Extracted.Name,
-		BirthDate:   res.Identity.Extracted.BirthDate,
-		MothersName: res.Identity.Extracted.MothersName,
-		Age:         res.Identity.Extracted.Age,
+		CPF:        res.Identity.Extracted.CPF,
+		RG:         res.Identity.Extracted.RG,
+		Name:       res.Identity.Extracted.Name,
+		BirthDate:  res.Identity.Extracted.BirthDate,
+		MotherName: res.Identity.Extracted.MothersName,
+		Age:        res.Identity.Extracted.Age,
 	}
-	env.Data.Record = record
+	if record.CPF != "" || record.RG != "" || record.Name != "" || record.BirthDate != "" || record.MotherName != "" || record.Age != 0 {
+		env.Data.Record = record
+	}
 
 	doc := &domain.Document{
 		DocumentType:   res.Identity.DocumentExtracted.DocumentType,
