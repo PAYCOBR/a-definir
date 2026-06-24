@@ -53,9 +53,11 @@ func (u *VerifyPFImageUsecase) Execute(ctx context.Context, img domain.ImageSour
 		if iqRes.PoorImage {
 			data.AnalysisResult = append(data.AnalysisResult, "[DA-0039] Image quality is too low")
 		}
-		if !iqRes.ImageDistanceOk {
-			data.AnalysisResult = append(data.AnalysisResult, "[DA-0040] Inadequated subject distance")
-		}
+		// Deprecated: BDC frequently returns ImageDistanceOk: false even for valid images (verified via raw payload)
+		// This validation is no longer necessary.
+		// if !iqRes.ImageDistanceOk {
+		// 	data.AnalysisResult = append(data.AnalysisResult, "[DA-0040] Inadequated subject distance")
+		// }
 	}
 
 	// Determine Approved / Rejected

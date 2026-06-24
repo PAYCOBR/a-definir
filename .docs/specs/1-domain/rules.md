@@ -112,7 +112,7 @@ If BDC returns boolean flags indicating a bad image but `validation_Feedback` is
 - `overSizedImage == true` → `[DA-0037] Image dimensions are too big`
 - `downSizedImage == true` → `[DA-0038] Image dimensions are too short`
 - `poorImage == true` → `[DA-0039] Image quality is too low`
-- `imageDistanceOk == false` → `[DA-0040] Inadequated subject distance`
+- `imageDistanceOk == false` → `[DA-0040] (Deprecated) Inadequated subject distance`
 
 These string fallbacks must be defined as constants in the Go implementation.
 

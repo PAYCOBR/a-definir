@@ -63,6 +63,7 @@ type ImageQualityResult struct {
 	DownSizedImage  bool
 	PoorImage       bool
 	ContainsFace    bool
+	// Deprecated: BDC frequently returns false positives. Do not use for validation.
 	ImageDistanceOk bool
 	ResultCode      int
 	Status          StageStatus

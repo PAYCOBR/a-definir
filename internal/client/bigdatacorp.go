@@ -136,6 +136,7 @@ type bdcImageQualityResponse struct {
 	DownSizedImage     bool     `json:"downSizedImage"`
 	PoorImage          bool     `json:"poorImage"`
 	ContainsFace       bool     `json:"containsFace"`
+	// Deprecated: BDC returns false positives for this field. No longer used for validation.
 	ImageDistanceOk    bool     `json:"imageDistanceOk"`
 	ValidationFeedback []string `json:"validation_Feedback"`
 }
