@@ -32,7 +32,7 @@ func (m *mockS3Client) FetchImage(ctx context.Context, u string) (*domain.ImageS
 
 type mockBDCClient struct {
 	ImageQualityFunc   func(ctx context.Context, isFace bool, base64 string) (*domain.ImageQualityResult, string, error)
-	DocumentoscopyFunc func(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error)
+	DocumentoscopyFunc func(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error)
 	FaceMatchFunc      func(ctx context.Context, baseBase64, matchBase64 string) (*domain.BiometricResult, string, error)
 	KYCFunc            func(ctx context.Context, document string, datasets []string) (*domain.KYCResult, error)
 }
@@ -45,9 +45,9 @@ func (m *mockBDCClient) ImageQuality(ctx context.Context, isFace bool, base64 st
 	return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: false}, "iq-audit", nil
 }
 
-func (m *mockBDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
+func (m *mockBDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
 	if m.DocumentoscopyFunc != nil {
-		return m.DocumentoscopyFunc(ctx, frontBase64, backBase64)
+		return m.DocumentoscopyFunc(ctx, cpf, frontBase64, backBase64)
 	}
 	return &domain.DocoscopyResult{
 		TicketID: "doc-audit",
@@ -174,7 +174,7 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 					hasFace := bytes.Contains(decoded, []byte("front"))
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
-				bdc.DocumentoscopyFunc = func(ctx context.Context, front, back string) (*domain.DocoscopyResult, error) {
+				bdc.DocumentoscopyFunc = func(ctx context.Context, cpf string, front, back string) (*domain.DocoscopyResult, error) {
 					return &domain.DocoscopyResult{
 						TicketID: "doc-audit",
 						ForensicValidations: map[string]any{

@@ -17,7 +17,7 @@ type S3Client interface {
 
 type BDCClient interface {
 	ImageQuality(ctx context.Context, isFace bool, base64 string) (*domain.ImageQualityResult, string, error)
-	Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error)
+	Documentoscopy(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error)
 	FaceMatch(ctx context.Context, baseBase64, matchBase64 string) (*domain.BiometricResult, string, error)
 	KYC(ctx context.Context, document string, datasets []string) (*domain.KYCResult, error)
 }
@@ -153,7 +153,7 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 	}
 
 	// 3. Documentoscopy
-	docRes, err := u.bdcClient.Documentoscopy(ctx, frontB64, backB64)
+	docRes, err := u.bdcClient.Documentoscopy(ctx, req.Document, frontB64, backB64)
 	if err != nil {
 		return nil, err
 	}

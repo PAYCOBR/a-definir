@@ -214,12 +214,15 @@ type bdcDocoscopyRequest struct {
 	SearchFace          bool     `json:"SearchFace"`
 }
 
-func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
+func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
 	url := c.cfg.BDCAppURL + "/bigid/documentoscopia/checar"
 
 	params := []string{"DOC_IMG=" + frontBase64}
 	if backBase64 != "" {
 		params = append(params, "DOC_IMG="+backBase64)
+	}
+	if cpf != "" {
+		params = append(params, "CPF="+cpf)
 	}
 
 	payload := bdcDocoscopyRequest{
