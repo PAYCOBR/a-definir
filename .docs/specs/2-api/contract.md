@@ -184,13 +184,12 @@ Deduplicated by tax_id if the same person appears in both sources.
 **`audit`** — BDC QueryIds per dataset call (ADR 0007). `relationships` shares
 `basic_data_id` (same Stage 1 call). Empty string for stages not reached.
 
-### status vs verdict (same rule as PF)
-`status: "error"` only for systemic failure (DA-0003). A company with
-CRITICAL signals returns `status: "success"` — the service worked correctly;
-the signal level lives in `data.analysis.risk_level`.
+### Envelope `status`:
+  - `status: "success"`: Only when all validations pass and the subject is Approved (DA-0000 or DA-0001).
+  - `status: "error"`: When any rejection occurs (e.g. business validation fails, KYC fails) OR when a systemic failure occurs (DA-0003).
 
 ## HTTP status codes (same as PF)
-- `200` — service completed; risk level in `data.analysis.risk_level`
-- `422` — invalid CNPJ or malformed body
-- `401` — missing/invalid Bearer token (omniauth toggle ON — ADR 0019)
-- `5xx` — systemic error (DA-0003)
+- 200 — service completed; risk level in `data.analysis.risk_level`
+- 422 — invalid CNPJ or malformed body
+- 401 — missing/invalid Bearer token (omniauth toggle ON — ADR 0019)
+- 5xx — systemic error (DA-0003)

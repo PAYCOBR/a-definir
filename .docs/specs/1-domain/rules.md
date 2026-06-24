@@ -28,8 +28,12 @@ are handled.
      validate the URL points to the internal bucket, then download (size limit +
      timeout — see 4-infrastructure). Reject anything not from the internal
      bucket (ADR 0006).
-   - **Validate it is really an image** (decode header; reject corrupt/oversized).
+   - **Validate it is really an image** (decode header; reject corrupt).
    - **Cheap local checks**: integrity, obvious size problems.
+     - Allowed formats: jpg, jpeg, png, webp, gif
+     - Max dimensions: 1024x1365 or 1365x1024
+     - Max resolution: 1.5MP
+     - Max file size: 1.5MB
    - **Encode to base64** for the BDC calls (their image params take base64).
    If a required image fails here → INPUT_ERROR; the paid stages are SKIPPED.
 

@@ -6,6 +6,8 @@ import (
 
 	"data-api/internal/client"
 	"data-api/internal/domain"
+
+	"golang.org/x/sync/errgroup"
 )
 
 type VerifyPJUsecase struct {
@@ -28,54 +30,43 @@ func (u *VerifyPJUsecase) Execute(ctx context.Context, req domain.PJVerification
 	}
 
 	var kycRes, ownersRes, econRes *domain.BDCEmpresasResult
-	kycRes, err = u.bdcClient.Empresas(ctx, req.Document, []string{"kyc"})
-	if err != nil {
-		return nil, fmt.Errorf("stage 2 (kyc) failed: %w", err)
-	}
-	ownersRes, err = u.bdcClient.Empresas(ctx, req.Document, []string{"owners_kyc"})
-	if err != nil {
-		return nil, fmt.Errorf("stage 3 (kyc) failed: %w", err)
-	}
-	econRes, err = u.bdcClient.Empresas(ctx, req.Document, []string{"economic_group_kyc"})
-	if err != nil {
-		return nil, fmt.Errorf("stage 4 (economic_group_kyc) failed: %w", err)
-	}
+
 	// Stages 2, 3, 4 run concurrently
-	// g, gCtx := errgroup.WithContext(ctx)
+	g, gCtx := errgroup.WithContext(ctx)
 
-	// // Stage 2: kyc
-	// g.Go(func() error {
-	// 	res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"kyc"})
-	// 	if err != nil {
-	// 		return fmt.Errorf("stage 2 (kyc) failed: %w", err)
-	// 	}
-	// 	kycRes = res
-	// 	return nil
-	// })
+	// Stage 2: kyc
+	g.Go(func() error {
+		res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"kyc"})
+		if err != nil {
+			return fmt.Errorf("stage 2 (kyc) failed: %w", err)
+		}
+		kycRes = res
+		return nil
+	})
 
-	// // Stage 3: owners_kyc
-	// g.Go(func() error {
-	// 	res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"owners_kyc"})
-	// 	if err != nil {
-	// 		return fmt.Errorf("stage 3 (owners_kyc) failed: %w", err)
-	// 	}
-	// 	ownersRes = res
-	// 	return nil
-	// })
+	// Stage 3: owners_kyc
+	g.Go(func() error {
+		res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"owners_kyc"})
+		if err != nil {
+			return fmt.Errorf("stage 3 (owners_kyc) failed: %w", err)
+		}
+		ownersRes = res
+		return nil
+	})
 
-	// // Stage 4: economic_group_kyc
-	// g.Go(func() error {
-	// 	res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"economic_group_kyc"})
-	// 	if err != nil {
-	// 		return fmt.Errorf("stage 4 (economic_group_kyc) failed: %w", err)
-	// 	}
-	// 	econRes = res
-	// 	return nil
-	// })
+	// Stage 4: economic_group_kyc
+	g.Go(func() error {
+		res, err := u.bdcClient.Empresas(gCtx, req.Document, []string{"economic_group_kyc"})
+		if err != nil {
+			return fmt.Errorf("stage 4 (economic_group_kyc) failed: %w", err)
+		}
+		econRes = res
+		return nil
+	})
 
-	// if err := g.Wait(); err != nil {
-	// 	return nil, err
-	// }
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
 
 	// Merge results for rule evaluation
 	merged := &domain.BDCEmpresasResult{

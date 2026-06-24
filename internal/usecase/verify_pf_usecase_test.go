@@ -1,6 +1,7 @@
 package usecase_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -9,6 +10,12 @@ import (
 	"data-api/internal/domain"
 	"data-api/internal/usecase"
 )
+
+var validTestImageBytes []byte
+
+func init() {
+	validTestImageBytes, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==")
+}
 
 // --- Mocks ---
 
@@ -20,7 +27,7 @@ func (m *mockS3Client) FetchImage(ctx context.Context, u string) (*domain.ImageS
 	if m.FetchImageFunc != nil {
 		return m.FetchImageFunc(ctx, u)
 	}
-	return &domain.ImageSource{Kind: domain.KindS3URL, Bytes: []byte("mock-image")}, nil
+	return &domain.ImageSource{Kind: domain.KindS3URL, Bytes: append(validTestImageBytes, []byte("mock-image")...)}, nil
 }
 
 type mockBDCClient struct {
@@ -83,16 +90,16 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 			req: domain.VerificationRequest{
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
-					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("front")...)},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := string(decoded) == "front"
+					hasFace := bytes.Contains(decoded, []byte("front"))
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 			},
@@ -106,16 +113,16 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 			req: domain.VerificationRequest{
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
-					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("front")...)},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := string(decoded) == "back"
+					hasFace := bytes.Contains(decoded, []byte("back"))
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 			},
@@ -129,16 +136,16 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 			req: domain.VerificationRequest{
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
-					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("front")...)},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := string(decoded) == "front"
+					hasFace := bytes.Contains(decoded, []byte("front"))
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 				bdc.KYCFunc = func(ctx context.Context, document string, datasets []string) (*domain.KYCResult, error) {
@@ -155,16 +162,16 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 			req: domain.VerificationRequest{
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
-					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("front")...)},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
 				bdc.ImageQualityFunc = func(ctx context.Context, isFace bool, base64Str string) (*domain.ImageQualityResult, string, error) {
 					decoded, _ := base64.StdEncoding.DecodeString(base64Str)
-					hasFace := string(decoded) == "front"
+					hasFace := bytes.Contains(decoded, []byte("front"))
 					return &domain.ImageQualityResult{Status: domain.StatusOK, ContainsFace: hasFace}, "iq-audit", nil
 				}
 				bdc.DocumentoscopyFunc = func(ctx context.Context, front, back string) (*domain.DocoscopyResult, error) {
@@ -187,9 +194,9 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
 					Front: domain.ImageSource{Kind: domain.KindS3URL, S3URL: "s3://internal/front.jpg"},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: true,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {
@@ -206,10 +213,10 @@ func TestVerifyPFUsecase_Execute(t *testing.T) {
 			req: domain.VerificationRequest{
 				Document: "12345678909",
 				DocumentImages: domain.DocumentImages{
-					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("front")},
-					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("back")},
+					Front: domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("front")...)},
+					Back:  domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("back")...)},
 				},
-				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: []byte("selfie")},
+				Selfie:      domain.ImageSource{Kind: domain.KindFile, Bytes: append(validTestImageBytes, []byte("selfie")...)},
 				CheckImages: false,
 			},
 			setupMocks: func(bdc *mockBDCClient, s3 *mockS3Client) {

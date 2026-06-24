@@ -31,13 +31,13 @@ func NewVerifyPFHandler(u *usecase.VerifyPFUsecase, timeout time.Duration) *Veri
 // @Accept multipart/form-data
 // @Produce json
 // @Param document formData string true "CPF number (digits only or formatted)"
-// @Param check_images formData bool false "When false, skips local pre-flight validation and BDC image quality checks (stages 1–2). Images are still required. Default: true. See ADR 0032."
-// @Param front_file formData file false "Front document image file"
-// @Param back_file formData file false "Back document image file"
-// @Param selfie_file formData file false "Selfie image file"
-// @Param front_url formData string false "URL to Front document image (alternative to file)"
-// @Param back_url formData string false "URL to Back document image (alternative to file)"
-// @Param selfie_url formData string false "URL to Selfie image (alternative to file)"
+// @Param check_images formData bool false "When false, skips BDC image quality checks (stage 2) but NOT local pre-flight validation (stage 1). Images are still required. Default: true. See ADR 0032."
+// @Param front_file formData file false "Front document image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param back_file formData file false "Back document image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param selfie_file formData file false "Selfie image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param front_url formData string false "URL to Front document image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param back_url formData string false "URL to Back document image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param selfie_url formData string false "URL to Selfie image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
 // @Security BearerAuth
 // @Success 200 {object} domain.Envelope "Validation evaluated. Overall status could be OK, REPROVED, etc."
 // @Failure 422 {object} domain.Envelope "Unprocessable Entity (missing fields or bad parameters)"
@@ -196,23 +196,36 @@ func mapToEnvelope(res *domain.VerificationResult) domain.Envelope {
 	}
 
 	if res.Overall != domain.StatusOK {
-		env.Message = "[DA-0002] Rejected" // Fallback rejection message
+		env.Status = domain.EnvelopeStatusError // all rejections/failures map to error
+		env.Message = "[DA-0002] Rejected"      // Fallback rejection message
 		// Detailed codes could be mapped from individual failures.
 		// Ex: If res.Compliance.Status == FAILED -> DA-0017
 		if res.Compliance.Status == domain.StatusFailed {
 			env.Message = "[DA-0017] Political exposure detected"
+		} else if res.Overall == domain.StatusValidationError && len(res.Identity.ForensicMessages) > 0 {
+			env.Message = "[DA-0045] Local image validation failed"
 		} else if res.Identity.DocumentStatus == domain.StatusValidationError {
 			env.Message = "[DA-0012] Document image validation did not pass"
 		}
 	}
 
 	// Always map the extracted data even if rejected (so long as it was extracted)
-	env.Data.Record = &domain.Record{
+	record := &domain.Record{
 		Name:        res.Identity.Extracted.Name,
 		BirthDate:   res.Identity.Extracted.BirthDate,
 		MothersName: res.Identity.Extracted.MothersName,
 		Age:         res.Identity.Extracted.Age,
 	}
+
+	if res.Overall == domain.StatusValidationError && len(res.Identity.ForensicMessages) > 0 {
+		for _, msg := range res.Identity.ForensicMessages {
+			record.AnalysisResult = append(record.AnalysisResult, domain.AnalysisResult{
+				Description: msg,
+			})
+		}
+	}
+
+	env.Data.Record = record
 
 	return env
 }

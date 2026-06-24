@@ -33,8 +33,8 @@ func NewVerifyPFImageHandler(u *usecase.VerifyPFImageUsecase, isFace bool, timeo
 // @Tags Pessoa Física
 // @Accept multipart/form-data
 // @Produce json
-// @Param image_file formData file false "Image file to validate"
-// @Param image_url formData string false "URL to Image (alternative to file)"
+// @Param image_file formData file false "Image file to validate. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
+// @Param image_url formData string false "URL to Image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB"
 // @Security BearerAuth
 // @Success 200 {object} domain.ImageValidationEnvelope "Validation evaluated."
 // @Failure 422 {object} domain.Envelope "Unprocessable Entity (missing fields or bad parameters)"
@@ -107,6 +107,10 @@ func (h *VerifyPFImageHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 		Status:  domain.EnvelopeStatusSuccess,
 		Message: "[DA-0000] Analyzed",
 		Data:    *data,
+	}
+
+	if data.Result == "rejected" {
+		env.Status = domain.EnvelopeStatusError
 	}
 
 	w.Header().Set("Content-Type", "application/json")

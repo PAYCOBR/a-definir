@@ -37,43 +37,43 @@
                     },
                     {
                         "type": "boolean",
-                        "description": "When false, skips local pre-flight validation and BDC image quality checks (stages 1–2). Images are still required. Default: true. See ADR 0032.",
+                        "description": "When false, skips BDC image quality checks (stage 2) but NOT local pre-flight validation (stage 1). Images are still required. Default: true. See ADR 0032.",
                         "name": "check_images",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Front document image file",
+                        "description": "Front document image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "front_file",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Back document image file",
+                        "description": "Back document image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "back_file",
                         "in": "formData"
                     },
                     {
                         "type": "file",
-                        "description": "Selfie image file",
+                        "description": "Selfie image file. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "selfie_file",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "URL to Front document image (alternative to file)",
+                        "description": "URL to Front document image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "front_url",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "URL to Back document image (alternative to file)",
+                        "description": "URL to Back document image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "back_url",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "URL to Selfie image (alternative to file)",
+                        "description": "URL to Selfie image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "selfie_url",
                         "in": "formData"
                     }
@@ -121,13 +121,13 @@
                 "parameters": [
                     {
                         "type": "file",
-                        "description": "Image file to validate",
+                        "description": "Image file to validate. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "image_file",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "URL to Image (alternative to file)",
+                        "description": "URL to Image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "image_url",
                         "in": "formData"
                     }
@@ -187,13 +187,13 @@
                 "parameters": [
                     {
                         "type": "file",
-                        "description": "Image file to validate",
+                        "description": "Image file to validate. Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "image_file",
                         "in": "formData"
                     },
                     {
                         "type": "string",
-                        "description": "URL to Image (alternative to file)",
+                        "description": "URL to Image (alternative to file). Allowed formats: jpg, jpeg, png, webp, gif. Max: 1024x1365/1.5MP/1.5MB",
                         "name": "image_url",
                         "in": "formData"
                     }

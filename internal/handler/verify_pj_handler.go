@@ -124,6 +124,10 @@ func (h *VerifyPJHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
+	if res.Analysis.RiskLevel == domain.RiskLevelCritical || res.Analysis.RiskLevel == domain.RiskLevelHigh {
+		env.Status = domain.EnvelopeStatusError
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(env)

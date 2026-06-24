@@ -46,20 +46,31 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 		},
 	}
 
-	// 1. Source resolution — always runs regardless of check_images (ADR 0032).
-	// Validation (format check, size check) and BDC image quality (stage 2) are
-	// conditional on req.CheckImages.
-	frontB64, err := u.resolveImage(ctx, req.DocumentImages.Front)
+	// 1. Local pre-flight: Resolve Images
+	var allValErrs []string
+
+	frontB64, fErrs, err := u.resolveImage(ctx, req.DocumentImages.Front, "front")
 	if err != nil {
 		return nil, err
 	}
-	backB64, err := u.resolveImage(ctx, req.DocumentImages.Back)
+	allValErrs = append(allValErrs, fErrs...)
+
+	backB64, bErrs, err := u.resolveImage(ctx, req.DocumentImages.Back, "back")
 	if err != nil {
 		return nil, err
 	}
-	selfieB64, err := u.resolveImage(ctx, req.Selfie)
+	allValErrs = append(allValErrs, bErrs...)
+
+	selfieB64, sErrs, err := u.resolveImage(ctx, req.Selfie, "selfie")
 	if err != nil {
 		return nil, err
+	}
+	allValErrs = append(allValErrs, sErrs...)
+
+	if len(allValErrs) > 0 {
+		result.Overall = domain.StatusValidationError
+		result.Identity.ForensicMessages = allValErrs
+		return result, nil
 	}
 
 	// The base image for biometrics defaults to front. When check_images=true,
@@ -207,16 +218,24 @@ func (u *VerifyPFUsecase) Execute(ctx context.Context, req domain.VerificationRe
 	return result, nil
 }
 
-func (u *VerifyPFUsecase) resolveImage(ctx context.Context, img domain.ImageSource) (string, error) {
+func (u *VerifyPFUsecase) resolveImage(ctx context.Context, img domain.ImageSource, side string) (string, []string, error) {
+	var imgBytes []byte
 	if img.Kind == domain.KindFile {
-		return base64.StdEncoding.EncodeToString(img.Bytes), nil
-	}
-	if img.Kind == domain.KindS3URL {
+		imgBytes = img.Bytes
+	} else if img.Kind == domain.KindS3URL {
 		fetched, err := u.s3Client.FetchImage(ctx, img.S3URL)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-		return base64.StdEncoding.EncodeToString(fetched.Bytes), nil
+		imgBytes = fetched.Bytes
+	} else {
+		return "", nil, errors.New("unknown image source kind")
 	}
-	return "", errors.New("unknown image source kind")
+
+	valErrs := domain.ValidateImageConstraints(imgBytes, side)
+	if len(valErrs) > 0 {
+		return "", valErrs, nil
+	}
+
+	return base64.StdEncoding.EncodeToString(imgBytes), nil, nil
 }

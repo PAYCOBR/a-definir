@@ -21,10 +21,23 @@ func NewVerifyPFImageUsecase(bdcClient BDCClient, s3Client S3Client) *VerifyPFIm
 }
 
 func (u *VerifyPFImageUsecase) Execute(ctx context.Context, img domain.ImageSource, isFace bool) (*domain.ImageValidationEnvelopeData, error) {
-	// 1. Resolve image source
-	base64Str, err := u.resolveImage(ctx, img)
+	// 1. Resolve image source and run local pre-flight checks
+	side := "image"
+	if isFace {
+		side = "face"
+	}
+	base64Str, valErrs, err := u.resolveImage(ctx, img, side)
 	if err != nil {
 		return nil, err
+	}
+
+	data := &domain.ImageValidationEnvelopeData{}
+
+	if len(valErrs) > 0 {
+		// Short-circuit: local validation failed
+		data.Result = "rejected"
+		data.AnalysisResult = valErrs
+		return data, nil
 	}
 
 	// 2. Call BDC Image Quality
@@ -34,10 +47,8 @@ func (u *VerifyPFImageUsecase) Execute(ctx context.Context, img domain.ImageSour
 	}
 
 	// 3. Prepare response
-	data := &domain.ImageValidationEnvelopeData{
-		ContainsFace:   iqRes.ContainsFace,
-		AnalysisResult: iqRes.Feedback,
-	}
+	data.ContainsFace = iqRes.ContainsFace
+	data.AnalysisResult = iqRes.Feedback
 
 	// Fallback logic if validation_Feedback is empty but flags indicate poor quality
 	if len(data.AnalysisResult) == 0 {
@@ -70,16 +81,24 @@ func (u *VerifyPFImageUsecase) Execute(ctx context.Context, img domain.ImageSour
 	return data, nil
 }
 
-func (u *VerifyPFImageUsecase) resolveImage(ctx context.Context, img domain.ImageSource) (string, error) {
+func (u *VerifyPFImageUsecase) resolveImage(ctx context.Context, img domain.ImageSource, side string) (string, []string, error) {
+	var imgBytes []byte
 	if img.Kind == domain.KindFile {
-		return base64.StdEncoding.EncodeToString(img.Bytes), nil
-	}
-	if img.Kind == domain.KindS3URL {
+		imgBytes = img.Bytes
+	} else if img.Kind == domain.KindS3URL {
 		fetched, err := u.s3Client.FetchImage(ctx, img.S3URL)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-		return base64.StdEncoding.EncodeToString(fetched.Bytes), nil
+		imgBytes = fetched.Bytes
+	} else {
+		return "", nil, errors.New("unknown image source kind")
 	}
-	return "", errors.New("unknown image source kind")
+
+	valErrs := domain.ValidateImageConstraints(imgBytes, side)
+	if len(valErrs) > 0 {
+		return "", valErrs, nil
+	}
+
+	return base64.StdEncoding.EncodeToString(imgBytes), nil, nil
 }

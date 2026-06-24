@@ -1,4 +1,4 @@
-# ADR 0032 — check_images flag: bypass stages 1–2 of the PF pipeline
+# ADR 0032 — check_images flag: bypass stage 2 of the PF pipeline
 
 - **Status**: accepted
 - **Date**: 2026-06-21

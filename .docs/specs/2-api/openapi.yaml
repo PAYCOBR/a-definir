@@ -18,7 +18,7 @@ paths:
       description: >
         Runs the PF pipeline (local pre-flight -> BDC image quality ->
         documentoscopy -> biometrics 1:1 -> KYC). Returns the standard envelope.
-        When check_images=false, stages 1–2 (local pre-flight validation and BDC
+        When check_images=false, stage 2 (BDC
         image quality) are bypassed; images are still required and forwarded to
         documentoscopy and biometrics without quality gating (ADR 0032).
       requestBody:
@@ -49,20 +49,36 @@ paths:
                 front_file:
                   type: string
                   format: binary
-                  description: Document front image (file). Use this OR front_url.
+                  description: >
+                    Document front image (file). Use this OR front_url.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 front_url:
                   type: string
-                  description: Internal S3 URL for the front. Use this OR front_file.
+                  description: >
+                    Internal S3 URL for the front. Use this OR front_file.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 back_file:
                   type: string
                   format: binary
+                  description: >
+                    Document back image (file). Use this OR back_url.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 back_url:
                   type: string
+                  description: >
+                    Internal S3 URL for the back. Use this OR back_file.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 selfie_file:
                   type: string
                   format: binary
+                  description: >
+                    Selfie image (file). Use this OR selfie_url.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 selfie_url:
                   type: string
+                  description: >
+                    Internal S3 URL for the selfie. Use this OR selfie_file.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
       responses:
         "200":
           description: Service completed (Approved or Rejected — see envelope).
@@ -102,10 +118,14 @@ paths:
                 image_file:
                   type: string
                   format: binary
-                  description: Document image file. Use this OR image_url.
+                  description: >
+                    Document image file. Use this OR image_url.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 image_url:
                   type: string
-                  description: Internal S3 URL for the image. Use this OR image_file.
+                  description: >
+                    Internal S3 URL for the image. Use this OR image_file.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
       responses:
         "200":
           description: Validation completed.
@@ -134,8 +154,14 @@ paths:
                 image_file:
                   type: string
                   format: binary
+                  description: >
+                    Face image file. Use this OR image_url.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
                 image_url:
                   type: string
+                  description: >
+                    Internal S3 URL for the image. Use this OR image_file.
+                    Allowed formats: jpg, jpeg, png, webp, gif. Max size: 1.5MB. Max dimensions: 1024x1365 or 1365x1024. Max resolution: 1.5MP.
       responses:
         "200":
           description: Validation completed.
