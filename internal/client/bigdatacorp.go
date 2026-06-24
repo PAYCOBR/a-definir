@@ -128,14 +128,14 @@ func (c *BDCClient) doRequest(ctx context.Context, method, url string, body any)
 
 // ImageQuality
 type bdcImageQualityResponse struct {
-	TicketID           string   `json:"ticketId"`
-	ResultCode         int      `json:"resultCode"`
-	ResultMessage      string   `json:"resultMessage"`
-	ImageIsBig         bool     `json:"imageIsBig"`
-	OverSizedImage     bool     `json:"overSizedImage"`
-	DownSizedImage     bool     `json:"downSizedImage"`
-	PoorImage          bool     `json:"poorImage"`
-	ContainsFace       bool     `json:"containsFace"`
+	TicketID       string `json:"ticketId"`
+	ResultCode     int    `json:"resultCode"`
+	ResultMessage  string `json:"resultMessage"`
+	ImageIsBig     bool   `json:"imageIsBig"`
+	OverSizedImage bool   `json:"overSizedImage"`
+	DownSizedImage bool   `json:"downSizedImage"`
+	PoorImage      bool   `json:"poorImage"`
+	ContainsFace   bool   `json:"containsFace"`
 	// Deprecated: BDC returns false positives for this field. No longer used for validation.
 	ImageDistanceOk    bool     `json:"imageDistanceOk"`
 	ValidationFeedback []string `json:"validation_Feedback"`
@@ -209,10 +209,10 @@ type bdcDocoscopyRequest struct {
 
 func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
 	url := c.cfg.BDCAppURL + "/bigid/documentoscopia/checar"
-	
+
 	params := []string{"DOC_IMG=" + frontBase64}
 	if backBase64 != "" {
-		params = append(params, "DOC_IMG_BACK=" + backBase64)
+		params = append(params, "DOC_IMG_BACK="+backBase64)
 	}
 
 	payload := bdcDocoscopyRequest{
@@ -257,7 +257,7 @@ type bdcFaceMatchResponse struct {
 	ResultCode    int    `json:"ResultCode"`
 	ResultMessage string `json:"ResultMessage"`
 	EstimatedInfo struct {
-		Similarity float64 `json:"Similarity"`
+		Similarity any `json:"Similarity"`
 	} `json:"EstimatedInfo"`
 }
 
@@ -266,7 +266,7 @@ type bdcFaceMatchRequest struct {
 }
 
 func (c *BDCClient) FaceMatch(ctx context.Context, baseBase64, matchBase64 string) (*domain.BiometricResult, string, error) {
-	url := c.cfg.BDCAppURL + "/bigid/biometria/facial/checar"
+	url := c.cfg.BDCAppURL + "/bigid/biometrias/facematch"
 	payload := bdcFaceMatchRequest{
 		Parameters: []string{
 			"BASE_FACE_IMG=" + baseBase64,
@@ -283,31 +283,48 @@ func (c *BDCClient) FaceMatch(ctx context.Context, baseBase64, matchBase64 strin
 		return nil, "", fmt.Errorf("empty JSON response from BigDataCorp FaceMatch")
 	}
 
-	var raw bdcFaceMatchResponse
-	if err := json.Unmarshal(resBytes, &raw); err != nil {
-		return nil, "", err
+	var single bdcFaceMatchResponse
+	var slice []bdcFaceMatchResponse
+
+	var first *bdcFaceMatchResponse
+	if err := json.Unmarshal(resBytes, &single); err == nil {
+		first = &single
+	} else if err := json.Unmarshal(resBytes, &slice); err == nil && len(slice) > 0 {
+		first = &slice[0]
+	} else {
+		return nil, "", fmt.Errorf("could not parse FaceMatch response: %v (body: %s)", err, string(resBytes))
 	}
 
 	isMatchCode := false
 	for _, cde := range c.cfg.FaceMatchSuccessCodes {
-		if raw.ResultCode == cde {
+		if first.ResultCode == cde {
 			isMatchCode = true
 			break
 		}
 	}
 
-	isMatch := isMatchCode && raw.EstimatedInfo.Similarity >= c.cfg.BiometricCutoff
+	similarityVal := 0.0
+	if first.EstimatedInfo.Similarity != nil {
+		switch v := first.EstimatedInfo.Similarity.(type) {
+		case string:
+			fmt.Sscanf(v, "%f", &similarityVal)
+		case float64:
+			similarityVal = v
+		}
+	}
+
+	isMatch := isMatchCode && similarityVal >= c.cfg.BiometricCutoff
 	status := domain.StatusOK
 	if !isMatch {
 		status = domain.StatusRefused
 	}
 
 	return &domain.BiometricResult{
-		Similarity:    raw.EstimatedInfo.Similarity,
+		Similarity:    similarityVal,
 		Match:         isMatch,
 		Status:        status,
-		ResultMessage: raw.ResultMessage,
-	}, raw.TicketID, nil
+		ResultMessage: first.ResultMessage,
+	}, first.TicketID, nil
 }
 
 // KYC (Pessoas)

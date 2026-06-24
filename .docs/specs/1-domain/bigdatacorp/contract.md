@@ -87,8 +87,8 @@ These consume IMAGES, not just a document number. Different base host
   the document holder's photo used by biometrics.
   - `Parameters` accepts `DOC_IMG=<base64-or-URL>` and supports MORE THAN ONE
     image (document front and back), as base64 or URL.
-- Biometrics 1:1: compares a selfie against the document-front photo (same
-  BigID app family). Confirms the person presenting the data is the document
+- Biometrics 1:1: `POST https://app.bigdatacorp.com.br/bigid/biometrias/facematch`
+  Compares a selfie against the document-front photo (same BigID app family). Confirms the person presenting the data is the document
   holder. `Parameters` is a list:
   - `BASE_FACE_IMG=<base64>` — the base photo: the document image with
     `containsFace == true`, determined by the image-quality stage (ADR 0011),
@@ -134,6 +134,7 @@ returned to the client.
    `resultCode`). The client layer must handle both — do not assume one casing.
 2. **KYC id key differs**: KYC uses `QueryId`, not `TicketId`, and nests status
    and evidence per dataset.
+3. **FaceMatch Response Wrap**: The FaceMatch endpoint (`/biometrias/facematch`) occasionally returns an **array** of objects `[{ ... }]` (typically for errors like identical images) instead of a single object as documented in their OpenAPI schema. The Go client must attempt to unmarshal both formats.
 
 ### Decision rule for codes
 Logic decides by numeric code vs. the expected success code (in config), never
