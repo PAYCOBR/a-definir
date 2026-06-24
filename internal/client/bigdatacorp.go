@@ -209,7 +209,9 @@ type bdcDocoscopyResponse struct {
 }
 
 type bdcDocoscopyRequest struct {
-	Parameters []string `json:"Parameters"`
+	Parameters          []string `json:"Parameters"`
+	ForensicValidations bool     `json:"ForensicValidations"`
+	SearchFace          bool     `json:"SearchFace"`
 }
 
 func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
@@ -217,11 +219,13 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 
 	params := []string{"DOC_IMG=" + frontBase64}
 	if backBase64 != "" {
-		params = append(params, "DOC_IMG_BACK="+backBase64)
+		params = append(params, "DOC_IMG="+backBase64)
 	}
 
 	payload := bdcDocoscopyRequest{
-		Parameters: params,
+		Parameters:          params,
+		ForensicValidations: true,
+		SearchFace:          true,
 	}
 
 	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
