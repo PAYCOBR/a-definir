@@ -248,6 +248,8 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, frontBase64, backBase64 
 	if raw.OfficialInfo.OfficialAge != "" {
 		if age, err := strconv.Atoi(raw.OfficialInfo.OfficialAge); err == nil {
 			extracted.Age = age
+		} else {
+			telemetry.FromContext(ctx).Warn("Failed to parse OfficialAge", "age_str", raw.OfficialInfo.OfficialAge, "error", err.Error())
 		}
 	}
 
