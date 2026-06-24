@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 
@@ -231,6 +232,9 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64,
 		SearchFace:          true,
 	}
 
+	reqBytes, _ := json.MarshalIndent(payload, "", "  ")
+	_ = os.WriteFile("bdc_raw_docoscopy_req.json", reqBytes, 0644)
+
 	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
 	if err != nil {
 		return nil, err
@@ -239,6 +243,8 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64,
 	if len(resBytes) == 0 {
 		return nil, fmt.Errorf("empty JSON response from BigDataCorp Documentoscopy")
 	}
+
+	_ = os.WriteFile("bdc_raw_docoscopy_res.json", resBytes, 0644)
 
 	var raw bdcDocoscopyResponse
 	if err := json.Unmarshal(resBytes, &raw); err != nil {
