@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 
@@ -218,23 +217,16 @@ type bdcDocoscopyRequest struct {
 func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
 	url := c.cfg.BDCAppURL + "/bigid/documentoscopia/checar"
 
-	params := []string{"DOC_IMG=" + frontBase64}
+	params := []string{"DOC_IMG_A=" + frontBase64}
 	if backBase64 != "" {
-		params = append(params, "DOC_IMG_BACK="+backBase64)
+		params = append(params, "DOC_IMG_B="+backBase64)
 	}
-	// TODO: Consider adding CPF back if needed for background check fallbacks
-	// if cpf != "" {
-	// 	params = append(params, "CPF="+cpf)
-	// }
 
 	payload := bdcDocoscopyRequest{
 		Parameters:          params,
 		ForensicValidations: true,
 		SearchFace:          true,
 	}
-
-	reqBytes, _ := json.MarshalIndent(payload, "", "  ")
-	_ = os.WriteFile("bdc_raw_docoscopy_req.json", reqBytes, 0644)
 
 	resBytes, err := c.doRequest(ctx, http.MethodPost, url, payload)
 	if err != nil {
@@ -244,8 +236,6 @@ func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64,
 	if len(resBytes) == 0 {
 		return nil, fmt.Errorf("empty JSON response from BigDataCorp Documentoscopy")
 	}
-
-	_ = os.WriteFile("bdc_raw_docoscopy_res.json", resBytes, 0644)
 
 	var raw bdcDocoscopyResponse
 	if err := json.Unmarshal(resBytes, &raw); err != nil {

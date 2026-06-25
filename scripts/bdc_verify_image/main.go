@@ -2,38 +2,22 @@ package main
 
 import (
 	"context"
-	"encoding/base64"
+	"encoding/json"
 	"fmt"
-	"log"
-	"os"
 
 	"data-api/internal/client"
 	"data-api/internal/config"
 )
 
 func main() {
-	cfg, err := config.Load()
-	if err != nil {
-		log.Fatalf("Erro config: %v", err)
-	}
+	cfg, _ := config.Load()
 	bdcClient := client.NewBDCClient(cfg)
+	
+	// Create a minimal valid base64 1x1 pixel image
+	pixelB64 := "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
-	imgBytes, err := os.ReadFile(".tmp/foto.png")
-	if err != nil {
-		log.Fatalf("Erro reading image: %v", err)
-	}
-
-	base64Str := base64.StdEncoding.EncodeToString(imgBytes)
-
-	// Add the same data payload printing block as in bigdatacorp client
-	url := cfg.BDCPluginURL + "/qualidadedeimagem/documento"
-	fmt.Printf("Testing ImageQuality at %s...\n", url)
-
-	// We will call the client directly which prints raw json if we edit it
-	res, ticket, err := bdcClient.ImageQuality(context.Background(), false, base64Str)
-	if err != nil {
-		log.Fatalf("Erro calling ImageQuality: %v", err)
-	}
-	fmt.Printf("Success! Ticket: %s\n", ticket)
-	fmt.Printf("Result: %+v\n", res)
+	// Test 1: DOC_IMG_A and DOC_IMG_B
+	res1, _ := bdcClient.Documentoscopy(context.Background(), "", pixelB64, pixelB64)
+	out1, _ := json.Marshal(res1)
+	fmt.Printf("Test 1 (DOC_IMG_B): %s\n", out1)
 }
