@@ -217,9 +217,9 @@ type bdcDocoscopyRequest struct {
 func (c *BDCClient) Documentoscopy(ctx context.Context, cpf string, frontBase64, backBase64 string) (*domain.DocoscopyResult, error) {
 	url := c.cfg.BDCAppURL + "/bigid/documentoscopia/checar"
 
-	params := []string{"DOC_IMG_A=" + frontBase64}
+	params := []string{"DOC_IMG=" + frontBase64}
 	if backBase64 != "" {
-		params = append(params, "DOC_IMG_B="+backBase64)
+		params = append(params, "DOC_IMG="+backBase64)
 	}
 
 	payload := bdcDocoscopyRequest{
